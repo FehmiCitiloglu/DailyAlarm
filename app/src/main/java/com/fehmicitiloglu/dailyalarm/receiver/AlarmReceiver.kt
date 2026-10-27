@@ -1,0 +1,71 @@
+package com.fehmicitiloglu.dailyalarm.receiver
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.fehmicitiloglu.dailyalarm.data.database.AlarmDatabase
+import com.fehmicitiloglu.dailyalarm.data.repository.AlarmRepositoryImpl
+import com.fehmicitiloglu.dailyalarm.domain.model.AlarmHistory
+import com.fehmicitiloglu.dailyalarm.domain.model.HistoryStatus
+import com.fehmicitiloglu.dailyalarm.scheduler.AlarmSchedulerImpl
+import com.fehmicitiloglu.dailyalarm.service.AlarmRingtoneService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class AlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
+        val action = intent.action
+        if (alarmId <= 0 || action !in setOf(ACTION_TRIGGER_ALARM, ACTION_TRIGGER_SNOOZE)) return
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val db = AlarmDatabase.getInstance(context)
+                val repository = AlarmRepositoryImpl(db.alarmDao(), db.alarmExceptionDao(), db.alarmPauseDao(), db.alarmHistoryDao())
+                val scheduler = AlarmSchedulerImpl(context, repository)
+                val alarm = repository.getAlarmById(alarmId)
+                if (alarm == null || !alarm.enabled) {
+                    scheduler.cancelAlarm(alarmId)
+                    return@launch
+                }
+                if (action == ACTION_TRIGGER_SNOOZE) scheduler.consumeSnooze(alarmId)
+                val today = LocalDate.now()
+                val isSkipped = db.alarmExceptionDao().getExceptionsListForAlarm(alarmId).any { it.date == today }
+                val isPaused = db.alarmPauseDao().getPausesListForAlarm(alarmId).any {
+                    !today.isBefore(it.startDate) && !today.isAfter(it.endDate)
+                }
+                if (isSkipped || isPaused) {
+                    repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.SKIPPED))
+                    scheduler.scheduleAlarm(alarmId)
+                    return@launch
+                }
+                if (action == ACTION_TRIGGER_ALARM && !scheduler.claimOccurrence(alarmId, alarm.time)) {
+                    scheduler.scheduleNextOccurrence(alarmId)
+                    return@launch
+                }
+                // The service's full-screen notification is the supported background launch path.
+                // Starting an Activity directly from this receiver is blocked on modern Android.
+                AlarmRingtoneService.start(context, alarm)
+                repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.TRIGGERED))
+                if (action == ACTION_TRIGGER_ALARM && alarm.repeatDays.isNotEmpty()) {
+                    scheduler.scheduleNextOccurrence(alarmId)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error handling alarm $alarmId", e)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "AlarmReceiver"
+        const val ACTION_TRIGGER_ALARM = "com.fehmicitiloglu.dailyalarm.TRIGGER_ALARM"
+        const val ACTION_TRIGGER_SNOOZE = "com.fehmicitiloglu.dailyalarm.TRIGGER_SNOOZE"
+        const val EXTRA_ALARM_ID = "extra_alarm_id"
+        const val EXTRA_TRIGGER_AT = "extra_trigger_at"
+    }
+}
