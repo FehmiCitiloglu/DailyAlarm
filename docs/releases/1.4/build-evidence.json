@@ -9,7 +9,7 @@
   "emulatorTests": 7,
   "preflightErrors": 0,
   "status": "production_review_requested_quick_checks_running",
-  "managedPublishing": "on_pending_user_decision",
+  "managedPublishing": "off_user_explicitly_approved",
   "rolloutPercentage": 100,
   "productionReleaseName": "1.4 - Interval alarms",
   "productionReleaseId": "2",
@@ -17,5 +17,6 @@
   "publishingUrl": "https://play.google.com/console/u/0/developers/7538126037693507706/app/4975871972830781505/publishing",
   "sourceCommit": "a56d46df99af731ccc52cff4fa55979962ab7e33",
   "githubChecks": "success",
-  "githubRun": "https://github.com/FehmiCitiloglu/DailyAlarm/actions/runs/40542172112"
+  "githubRun": "https://github.com/FehmiCitiloglu/DailyAlarm/actions/runs/40542172112",
+  "publicationBehavior": "Automatically publish approved updates, including release 1.4 (5)"
 }

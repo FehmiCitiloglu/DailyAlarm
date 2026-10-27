@@ -20,3 +20,5 @@ Validation on 27 October 2026:
 The upload credentials are local-only in ignored signing.properties. Never commit the keystore or credentials.
 
 Play Console accepted the signed AAB and attached ReTrace mapping. The production release is set to a 100% rollout in existing targeted countries. The review request was submitted; Console shows Changes in review while automated quick checks run. Google approval and public availability are not yet confirmed. Managed publishing was on at submission.
+
+With explicit user approval, Managed publishing was turned off and verified after reloading Console. Release 1.4 (5) and future approved updates will publish automatically. Google quick checks/review are still pending; public availability is not yet confirmed. Evidence: screenshots/play-auto-publish.png.
