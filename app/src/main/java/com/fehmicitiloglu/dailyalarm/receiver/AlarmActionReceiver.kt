@@ -40,7 +40,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
                     }
                     ACTION_DISMISS -> {
                         scheduler.cancelSnooze(alarmId)
-                        if (alarm.repeatDays.isEmpty()) repository.toggleAlarm(alarmId, false)
+                        if (alarm.isOneShot) repository.toggleAlarm(alarmId, false)
                         scheduler.scheduleAlarm(alarmId)
                         repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.DISMISSED))
                     }

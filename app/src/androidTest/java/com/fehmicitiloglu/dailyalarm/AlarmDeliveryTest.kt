@@ -124,6 +124,39 @@ class AlarmDeliveryTest {
         }
     }
 
+    @Test
+    fun intervalRingsReschedulesAndRemainsEnabledAfterDismiss() = runBlocking {
+        if (Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(
+            context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val db = AlarmDatabase.getInstance(context)
+        val repository = AlarmRepositoryImpl(db.alarmDao(), db.alarmExceptionDao(), db.alarmPauseDao(), db.alarmHistoryDao())
+        val scheduler = AlarmSchedulerImpl(context, repository)
+        val anchor = System.currentTimeMillis() - 58_000L
+        val id = repository.insertAlarm(Alarm(title = "Interval delivery test", time = java.time.LocalTime.NOON,
+            intervalMinutes = 1, intervalAnchorMillis = anchor, vibrationEnabled = false))
+        try {
+            scheduler.scheduleAlarm(id)
+            awaitCondition("Interval must ring through the real scheduler", 8_000) { id in AlarmRingtoneService.activeAlarmIds.value }
+            awaitCondition("Next tick must already be scheduled on the original phase", 3_000) {
+                context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime == anchor + 120_000L
+            }
+            sendAction(id, AlarmActionReceiver.ACTION_DISMISS)
+            awaitCondition("Dismiss stops this ring, while interval remains enabled", 3_000) {
+                id !in AlarmRingtoneService.activeAlarmIds.value && repository.getHistoryForAlarm(id).first().any {
+                    it.status == HistoryStatus.DISMISSED
+                }
+            }
+            assertTrue(repository.getAlarmById(id)!!.enabled)
+            assertEquals(anchor, repository.getAlarmById(id)!!.intervalAnchorMillis)
+            assertEquals(anchor + 120_000L, context.getSystemService(AlarmManager::class.java).nextAlarmClock!!.triggerTime)
+        } finally {
+            scheduler.cancelAlarm(id)
+            repository.deleteAlarm(id)
+            scenario.close()
+        }
+    }
+
     private fun sendAction(alarmId: Long, action: String) {
         context.sendBroadcast(Intent(context, AlarmActionReceiver::class.java).apply {
             this.action = action

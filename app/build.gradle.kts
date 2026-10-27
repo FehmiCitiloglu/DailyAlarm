@@ -1,8 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.jetbrains.kotlin.plugin.serialization)
+}
+
+// Local, ignored credentials. CI and debug builds never require the upload key.
+val releaseSigning = Properties().apply {
+    val credentials = rootProject.file("signing.properties")
+    if (credentials.exists()) credentials.inputStream().use { load(it) }
 }
 
 android {
@@ -15,14 +23,26 @@ android {
         applicationId = "com.fehmicitiloglu.dailyalarm"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    if (!releaseSigning.getProperty("storePassword").isNullOrBlank()) {
+        signingConfigs {
+            create("upload") {
+                storeFile = file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword").takeUnless { it.isNullOrBlank() }
+                    ?: releaseSigning.getProperty("storePassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

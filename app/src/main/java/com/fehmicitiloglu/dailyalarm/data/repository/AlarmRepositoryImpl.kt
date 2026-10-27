@@ -56,7 +56,7 @@ class AlarmRepositoryImpl(
 
     override suspend fun toggleAlarm(alarmId: Long, enabled: Boolean) {
         val alarm = alarmDao.getAlarmById(alarmId) ?: return
-        if (enabled && !alarm.enabled && alarm.repeatDays.isEmpty()) {
+        if (enabled && !alarm.enabled && alarm.isOneShot) {
             alarmDao.updateAlarm(prepareForSave(alarm.copy(enabled = true)))
         } else {
             alarmDao.toggleAlarm(alarmId, enabled, clock.millis())
@@ -128,10 +128,21 @@ class AlarmRepositoryImpl(
 
     private fun prepareForSave(alarm: Alarm): Alarm {
         val now = LocalDateTime.now(clock)
-        val oneShotDate = if (alarm.repeatDays.isEmpty()) {
+        if (alarm.isInterval) {
+            require(alarm.intervalMinutes in 1..10080) { "Choose an interval between 1 minute and 7 days" }
+            require(alarm.quietHours.none { it.start == it.end }) { "Quiet hours must have different start and end times" }
+            require((0 until 1440).any { minute ->
+                alarm.quietHours.none { it.contains(java.time.LocalTime.of(minute / 60, minute % 60)) }
+            }) { "Quiet hours cannot cover the entire day" }
+            return alarm.copy(
+                oneShotDate = null, repeatDays = emptySet(),
+                intervalAnchorMillis = alarm.intervalAnchorMillis ?: clock.millis(), updatedAt = clock.millis()
+            )
+        }
+        val oneShotDate = if (alarm.isOneShot) {
             if (now.toLocalTime().isBefore(alarm.time)) now.toLocalDate()
             else now.toLocalDate().plusDays(1)
         } else null
-        return alarm.copy(oneShotDate = oneShotDate, updatedAt = clock.millis())
+        return alarm.copy(oneShotDate = oneShotDate, intervalAnchorMillis = null, quietHours = emptyList(), updatedAt = clock.millis())
     }
 }

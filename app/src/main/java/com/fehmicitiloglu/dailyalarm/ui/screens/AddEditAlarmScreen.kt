@@ -31,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.fehmicitiloglu.dailyalarm.ui.components.IntervalAlarmEditor
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -160,6 +161,28 @@ fun AddEditAlarmScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilterChip(selected = !uiState.intervalMode, onClick = { viewModel.onIntervalModeChange(false) },
+                    label = { Text("At a time") }, modifier = Modifier.weight(1f))
+                FilterChip(selected = uiState.intervalMode, onClick = { viewModel.onIntervalModeChange(true) },
+                    label = { Text("Repeating interval") }, modifier = Modifier.weight(1f))
+            }
+            // Alarm Title / Name
+            OutlinedTextField(
+                value = uiState.title,
+                onValueChange = { viewModel.onTitleChange(it) },
+                label = { Text("Alarm name") },
+                placeholder = { Text(if (uiState.intervalMode) "Codex session, break, reminder…" else "Meeting, workout, reminder…") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            )
+
+
+            if (uiState.intervalMode) {
+                IntervalAlarmEditor(uiState, viewModel::onIntervalDurationChange,
+                    viewModel::onQuietHoursEnabled, viewModel::onQuietHoursChange)
+            } else {
             // Material 3 Time Picker
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -190,21 +213,12 @@ fun AddEditAlarmScreen(
                 }
             }
 
+            }
             uiState.errorMessage?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
-            // Alarm Title / Name
-            OutlinedTextField(
-                value = uiState.title,
-                onValueChange = { viewModel.onTitleChange(it) },
-                label = { Text("Alarm name") },
-                placeholder = { Text("Morning, work, workout…") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-
+            if (!uiState.intervalMode) {
             // Repeat Preset & Custom Day Selection
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -265,6 +279,7 @@ fun AddEditAlarmScreen(
                 }
             }
 
+            }
             // Snooze Duration & Vibration Controls
             Card(
                 modifier = Modifier.fillMaxWidth(),

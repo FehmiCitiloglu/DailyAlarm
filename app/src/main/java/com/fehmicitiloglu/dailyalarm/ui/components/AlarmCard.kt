@@ -53,7 +53,6 @@ fun AlarmCard(
     itemState: AlarmItemUiState,
     onToggle: (Boolean) -> Unit,
     onSkipToday: () -> Unit,
-    onSkipNext: () -> Unit,
     onRestore: () -> Unit,
     onPause: () -> Unit,
     onClearPause: () -> Unit,
@@ -89,8 +88,7 @@ fun AlarmCard(
             ) {
                 StatusBadge(
                     badgeStatus = itemState.badgeStatus,
-                    pauseUntilDateStr = itemState.pauseUntilDate?.toString(),
-                    modifier = Modifier.weight(1f)
+                    pauseUntilDateStr = itemState.pauseUntilDate?.toString()
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -122,15 +120,6 @@ fun AlarmCard(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Skip next alarm") },
-                            enabled = alarm.enabled && itemState.nextOccurrence != null,
-                            leadingIcon = { Icon(Icons.Outlined.SkipNext, contentDescription = null) },
-                            onClick = {
-                                showMenu = false
-                                onSkipNext()
-                            }
-                        )
-                        DropdownMenuItem(
                             text = { Text("Pause / Vacation Mode") },
                             leadingIcon = { Icon(Icons.Outlined.DateRange, contentDescription = null) },
                             onClick = {
@@ -159,6 +148,12 @@ fun AlarmCard(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = cardAlpha)
             )
+
+            if (alarm.isInterval && alarm.quietHours.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text("Quiet hours: " + alarm.quietHours.joinToString(" · ") { "${it.start}–${it.end}" },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
             // Name & Repeat Rule
             val titleText = if (alarm.title.isNotBlank()) "${alarm.title} • " else ""
@@ -210,13 +205,13 @@ fun AlarmCard(
                         }
                         AlarmBadgeStatus.ACTIVE -> {
                             OutlinedButton(
-                                onClick = if (itemState.nextOccurrence?.toLocalDate() == LocalDate.now()) onSkipToday else onSkipNext,
-                                enabled = itemState.nextOccurrence != null,
+                                onClick = onSkipToday,
+                                enabled = itemState.nextOccurrence?.toLocalDate() == LocalDate.now(),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
                                 Icon(Icons.Outlined.SkipNext, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (itemState.nextOccurrence?.toLocalDate() == LocalDate.now()) "Skip today" else "Skip next alarm")
+                                Text("Skip alarm today")
                             }
                         }
                         AlarmBadgeStatus.DISABLED -> {}

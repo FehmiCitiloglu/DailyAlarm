@@ -16,6 +16,11 @@ object NextAlarmCalculator {
         pauses: List<AlarmPause> = emptyList(),
     ): LocalDateTime? {
         if (!alarm.enabled) return null
+        if (alarm.isInterval) {
+            val zone = java.time.ZoneId.systemDefault()
+            return IntervalAlarmCalculator.nextInstant(alarm, fromDateTime.atZone(zone).toInstant(), zone, exceptions, pauses)
+                ?.atZone(zone)?.toLocalDateTime()
+        }
 
         val skippedDates = exceptions.filter { it.alarmId == alarm.id }.map { it.date }.toSet()
         val validPauses = pauses.filter {

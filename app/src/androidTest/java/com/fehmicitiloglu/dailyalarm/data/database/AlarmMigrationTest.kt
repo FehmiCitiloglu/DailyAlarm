@@ -58,13 +58,15 @@ class AlarmMigrationTest {
         helper.close()
 
         val database = Room.databaseBuilder(context, AlarmDatabase::class.java, databaseName)
-            .addMigrations(AlarmDatabase.MIGRATION_1_2).build()
+            .addMigrations(AlarmDatabase.MIGRATION_1_2, AlarmDatabase.MIGRATION_2_3).build()
         try {
             // Opening via the DAO makes Room validate the migrated schema as well.
             val once = database.alarmDao().getAlarmById(1)!!
             assertEquals("Once", once.title)
             assertEquals(100L, once.createdAt)
             assertNotNull(once.oneShotDate)
+            assertNull(once.intervalMinutes)
+            assertEquals(emptyList<com.fehmicitiloglu.dailyalarm.domain.model.QuietHours>(), once.quietHours)
             val today = LocalDate.now()
             check(once.oneShotDate == today || once.oneShotDate == today.plusDays(1))
             val recurring = database.alarmDao().getAlarmWithDetailsById(2).first()!!

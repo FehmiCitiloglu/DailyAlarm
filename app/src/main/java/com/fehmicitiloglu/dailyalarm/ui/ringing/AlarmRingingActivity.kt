@@ -94,7 +94,9 @@ class AlarmRingingActivity : ComponentActivity() {
                             db.alarmPauseDao(),
                             db.alarmHistoryDao()
                         )
-                        alarm = repository.getAlarmById(alarmId)
+                        alarm = repository.getAlarmById(alarmId)?.let {
+                            if (it.isInterval) it.copy(time = java.time.LocalTime.now()) else it
+                        }
                     }
                 }
 

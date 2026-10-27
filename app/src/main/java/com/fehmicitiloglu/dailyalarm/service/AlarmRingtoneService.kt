@@ -81,7 +81,7 @@ class AlarmRingtoneService : Service() {
                 val db = AlarmDatabase.getInstance(applicationContext)
                 val repository = AlarmRepositoryImpl(db.alarmDao(), db.alarmExceptionDao(), db.alarmPauseDao(), db.alarmHistoryDao())
                 repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.MISSED))
-                if (repository.getAlarmById(alarmId)?.repeatDays?.isEmpty() == true) {
+                if (repository.getAlarmById(alarmId)?.isOneShot == true) {
                     repository.toggleAlarm(alarmId, false)
                 }
             } catch (e: Exception) {

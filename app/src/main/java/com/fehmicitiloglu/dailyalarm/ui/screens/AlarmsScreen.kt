@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fehmicitiloglu.dailyalarm.ui.components.AlarmCard
 import com.fehmicitiloglu.dailyalarm.ui.components.DisableConfirmDialog
-import com.fehmicitiloglu.dailyalarm.ui.components.ImAwakeDialog
 import com.fehmicitiloglu.dailyalarm.ui.components.PauseDateDialog
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.AlarmsViewModel
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.UndoEvent
@@ -113,25 +112,12 @@ fun AlarmsScreen(
     }
 
     // Dialogs
-    if (uiState.showImAwakeDialog) {
-        val today = LocalDate.now()
-        val upcomingTodayItems = uiState.alarmItems.filter {
-            it.alarmWithDetails.alarm.enabled &&
-            it.nextOccurrence?.toLocalDate() == today
-        }
-        ImAwakeDialog(
-            upcomingTodayItems = upcomingTodayItems,
-            onActionSelected = { action -> viewModel.handleImAwakeAction(action) },
-            onDismiss = { viewModel.dismissImAwakeDialog() }
-        )
-    }
-
     uiState.alarmToDisablePrompt?.let { alarm ->
         DisableConfirmDialog(
             alarm = alarm,
-            onSkipToday = { viewModel.skipNextOccurrence(alarm) },
+            onSkipToday = { viewModel.skipToday(alarm) },
             onDisableCompletely = { viewModel.toggleAlarm(alarm.id, false) },
-            canSkipNext = uiState.alarmItems.firstOrNull { it.alarmWithDetails.alarm.id == alarm.id }?.nextOccurrence != null,
+            canSkipNext = uiState.alarmItems.firstOrNull { it.alarmWithDetails.alarm.id == alarm.id }?.nextOccurrence?.toLocalDate() == LocalDate.now(),
             onDismiss = { viewModel.dismissDisablePrompt() }
         )
     }
@@ -193,30 +179,6 @@ fun AlarmsScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item { AlarmReadinessCard() }
-                        item {
-                            val nextAlarm = uiState.alarmItems.firstOrNull { it.nextOccurrence != null }
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(24.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                            ) {
-                                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("YOUR NEXT ALARM", style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                    Text(nextAlarm?.formattedTime ?: "A quiet morning",
-                                        style = MaterialTheme.typography.displayMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                    Text(nextAlarm?.formattedNextOccurrence?.removePrefix("Next: ")
-                                        ?: "Turn on an alarm whenever you need one.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                }
-                            }
-                        }
-                        if (uiState.alarmItems.any { it.nextOccurrence?.toLocalDate() == LocalDate.now() }) {
-                            item { ImAwakeHeaderBanner(onImAwakeClick = { viewModel.showImAwakeDialog() }) }
-                        }
-
                         items(
                             items = uiState.alarmItems,
                             key = { it.alarmWithDetails.alarm.id }
@@ -228,7 +190,6 @@ fun AlarmsScreen(
                                     viewModel.onToggleAlarmRequest(alarm, enabled)
                                 },
                                 onSkipToday = { viewModel.skipToday(alarm) },
-                                onSkipNext = { viewModel.skipNextOccurrence(alarm) },
                                 onRestore = {
                                     val date = itemState.todaySkippedDate ?: LocalDate.now()
                                     viewModel.undoSkip(alarm.id, date)
@@ -241,47 +202,6 @@ fun AlarmsScreen(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun ImAwakeHeaderBanner(
-    onImAwakeClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column {
-                Text(
-                    text = "Awake early today?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Text(
-                    text = "Skip your next alarm without changing your routine.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                )
-            }
-            Button(
-                onClick = onImAwakeClick,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("I'm Awake")
             }
         }
     }

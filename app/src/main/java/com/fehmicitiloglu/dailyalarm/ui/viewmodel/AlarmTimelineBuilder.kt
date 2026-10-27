@@ -1,6 +1,8 @@
 package com.fehmicitiloglu.dailyalarm.ui.viewmodel
 
 import com.fehmicitiloglu.dailyalarm.domain.calculator.NextAlarmCalculator
+import com.fehmicitiloglu.dailyalarm.domain.calculator.IntervalAlarmCalculator
+import java.time.ZoneId
 import com.fehmicitiloglu.dailyalarm.domain.model.AlarmWithDetails
 import com.fehmicitiloglu.dailyalarm.domain.model.ExceptionType
 import java.time.DayOfWeek
@@ -21,12 +23,38 @@ internal object AlarmTimelineBuilder {
         val daysToGenerate = 14
         val resultGroups = mutableListOf<DayGroupTimelineUiState>()
 
+        val intervalTicks = alarmsWithDetails.filter { it.alarm.isInterval && it.alarm.enabled }.associate { details ->
+            val zone = ZoneId.systemDefault()
+            val until = today.plusDays(daysToGenerate.toLong()).atStartOfDay(zone).toInstant()
+            details.alarm.id to buildList {
+                var after = now.atZone(zone).toInstant()
+                repeat(200) {
+                    val next = IntervalAlarmCalculator.nextInstant(details.alarm, after, zone) ?: return@buildList
+                    if (next >= until) return@buildList
+                    add(next.atZone(zone).toLocalDateTime())
+                    after = next
+                }
+            }
+        }
         for (i in 0 until daysToGenerate) {
             val date = today.plusDays(i.toLong())
             val itemsForDay = mutableListOf<TimelineItemUiState>()
 
             for (details in alarmsWithDetails) {
                 val alarm = details.alarm
+                if (alarm.isInterval) {
+                    intervalTicks[alarm.id].orEmpty().filter { it.toLocalDate() == date }.forEach { tick ->
+                        val status = when {
+                            details.exceptions.any { it.date == date } -> TimelineOccurrenceStatus.SKIPPED
+                            details.pauses.any { date in it.startDate..it.endDate } -> TimelineOccurrenceStatus.PAUSED
+                            else -> TimelineOccurrenceStatus.NORMAL
+                        }
+                        itemsForDay.add(TimelineItemUiState(alarm.id, alarm.title.ifBlank { "Interval alarm" },
+                            tick.toLocalTime(), date, formatTime(tick.toLocalTime(), use24Hour), status,
+                            formatInterval(alarm.intervalMinutes!!)))
+                    }
+                    continue
+                }
                 val matchesDate = if (alarm.repeatDays.isEmpty()) {
                     // One-time alarm
                     val next = NextAlarmCalculator.getNextOccurrence(

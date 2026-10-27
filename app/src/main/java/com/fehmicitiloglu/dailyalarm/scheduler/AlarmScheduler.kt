@@ -53,6 +53,14 @@ class AlarmSchedulerImpl(
             cancelAlarm(alarm.id)
             return
         }
+        if (alarm.isInterval) {
+            val next = com.fehmicitiloglu.dailyalarm.domain.calculator.IntervalAlarmCalculator.nextInstant(
+                alarm, Instant.now(), ZoneId.systemDefault(), alarmWithDetails.exceptions, alarmWithDetails.pauses
+            )
+            if (next == null) cancelPendingIntent(alarm.id, snooze = false)
+            else setAlarm(alarm.id, next.toEpochMilli(), snooze = false)
+            return
+        }
         val now = LocalDateTime.now()
         val zone = ZoneId.systemDefault()
         val nowMillis = System.currentTimeMillis()
@@ -104,6 +112,14 @@ class AlarmSchedulerImpl(
     }
 
     private fun occurrenceKey(date: LocalDate, time: LocalTime) = date.atTime(time).toString()
+
+    fun claimIntervalOccurrence(alarmId: Long, triggerAt: Long): Boolean = synchronized(OCCURRENCE_LOCK) {
+        val key = "interval:$triggerAt"
+        if (occurrences.getString(alarmId.toString(), null) == key) false else {
+            occurrences.edit().putString(alarmId.toString(), key).commit()
+            true
+        }
+    }
 
     override fun cancelAlarm(alarmId: Long) {
         cancelPendingIntent(alarmId, snooze = false)

@@ -23,7 +23,7 @@ import com.fehmicitiloglu.dailyalarm.domain.model.AlarmPause
         AlarmPause::class,
         AlarmHistory::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -34,6 +34,13 @@ abstract class AlarmDatabase : RoomDatabase() {
     abstract fun alarmHistoryDao(): AlarmHistoryDao
 
     companion object {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE alarms ADD COLUMN intervalMinutes INTEGER")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN intervalAnchorMillis INTEGER")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN quietHours TEXT NOT NULL DEFAULT ''")
+            }
+        }
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE alarms ADD COLUMN oneShotDate TEXT")
@@ -58,7 +65,7 @@ abstract class AlarmDatabase : RoomDatabase() {
                     AlarmDatabase::class.java,
                     "alarm_database"
                 )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 INSTANCE = instance
                 instance

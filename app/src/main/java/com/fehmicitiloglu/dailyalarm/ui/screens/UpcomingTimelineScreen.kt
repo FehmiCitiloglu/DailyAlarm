@@ -205,11 +205,12 @@ fun TimelineOccurrenceCard(
                 TimelineOccurrenceStatus.NORMAL -> {
                     OutlinedButton(
                         onClick = onSkip,
+                        enabled = item.date == LocalDate.now(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(Icons.Outlined.SkipNext, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Skip")
+                        Text("Skip today")
                     }
                 }
                 TimelineOccurrenceStatus.SKIPPED -> {

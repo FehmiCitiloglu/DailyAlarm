@@ -246,4 +246,25 @@ class AlarmRepositoryImplTest {
         assertTrue(exceptions.isEmpty())
     }
 
+    @Test
+    fun `interval save persists anchor and never creates extra clock alarm`() = runTest {
+        val id = repository.insertAlarm(Alarm(time = LocalTime.NOON, intervalMinutes = 180))
+        assertEquals(1, alarms.size)
+        val saved = repository.getAlarmById(id)!!
+        assertEquals(clock.millis(), saved.intervalAnchorMillis)
+        assertEquals(null, saved.oneShotDate)
+        assertFalse(saved.isOneShot)
+        repository.updateAlarm(saved.copy(title = "Codex"))
+        repository.toggleAlarm(id, false)
+        repository.toggleAlarm(id, true)
+        assertEquals(saved.intervalAnchorMillis, repository.getAlarmById(id)!!.intervalAnchorMillis)
+        assertEquals(180, repository.getAlarmById(id)!!.intervalMinutes)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `full day exclusions rejected on save`() = runTest {
+        repository.insertAlarm(Alarm(time = LocalTime.NOON, intervalMinutes = 180,
+            quietHours = listOf(com.fehmicitiloglu.dailyalarm.domain.model.QuietHours(LocalTime.NOON, LocalTime.NOON))))
+    }
+
 }

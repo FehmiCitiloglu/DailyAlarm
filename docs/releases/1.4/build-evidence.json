@@ -1,0 +1,12 @@
+{
+  "package": "com.fehmicitiloglu.dailyalarm",
+  "versionName": "1.4",
+  "versionCode": 5,
+  "aabSha256": "a68442d043549ec0ebb95797758cb1ce2462cd5922e9793d235bc124864d7f47",
+  "aabSizeBytes": 5107875,
+  "uploadCertificateSha256": "20:20:33:71:44:1D:F9:DA:FF:0B:EA:6D:10:6B:06:D0:76:9C:C0:18:C1:49:16:94:4E:BE:BA:50:69:AB:EC:A7",
+  "unitTests": 51,
+  "emulatorTests": 7,
+  "preflightErrors": 0,
+  "status": "signed_and_uploaded_to_production_draft"
+}

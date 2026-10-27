@@ -3,11 +3,21 @@ package com.fehmicitiloglu.dailyalarm.data.database
 import androidx.room.TypeConverter
 import com.fehmicitiloglu.dailyalarm.domain.model.ExceptionType
 import com.fehmicitiloglu.dailyalarm.domain.model.HistoryStatus
+import com.fehmicitiloglu.dailyalarm.domain.model.QuietHours
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
 class Converters {
+    @TypeConverter
+    fun fromQuietHours(value: List<QuietHours>): String = value.joinToString(";") { "${it.start}/${it.end}" }
+
+    @TypeConverter
+    fun toQuietHours(value: String): List<QuietHours> = if (value.isBlank()) emptyList() else
+        value.split(';').map { entry ->
+            val (start, end) = entry.split('/')
+            QuietHours(LocalTime.parse(start), LocalTime.parse(end))
+        }
 
     @TypeConverter
     fun fromLocalTime(value: LocalTime?): String? = value?.toString()

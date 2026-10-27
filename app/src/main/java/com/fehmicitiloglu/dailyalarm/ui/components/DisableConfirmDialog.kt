@@ -38,7 +38,7 @@ fun DisableConfirmDialog(
             Column {
                 val nameStr = if (alarm.title.isNotBlank()) "\"${alarm.title}\"" else "this alarm"
                 Text(
-                    text = if (canSkipNext) "Turn off $nameStr, or skip its next occurrence and keep your repeating schedule?"
+                    text = if (canSkipNext) "Turn off $nameStr, or skip the rest of today and keep your repeating schedule?"
                         else "Turn off $nameStr? You can enable it again whenever you need it.",
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -52,7 +52,7 @@ fun DisableConfirmDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Skip next alarm")
+                    Text("Skip alarm today")
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

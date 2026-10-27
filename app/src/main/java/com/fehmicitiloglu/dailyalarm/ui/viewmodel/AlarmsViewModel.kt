@@ -49,7 +49,6 @@ data class AlarmsUiState(
     val alarmItems: List<AlarmItemUiState> = emptyList(),
     val use24HourFormat: Boolean = false,
     val confirmOnDisable: Boolean = true,
-    val showImAwakeDialog: Boolean = false,
     val alarmToDisablePrompt: Alarm? = null,
     val alarmToPausePrompt: Alarm? = null,
     val isLoading: Boolean = false,
@@ -63,12 +62,6 @@ sealed interface UndoEvent {
         val skippedDate: LocalDate,
         val message: String
     ) : UndoEvent
-}
-
-enum class ImAwakeAction {
-    SKIP_TODAY_NEXT,
-    SKIP_UNTIL_NOON,
-    KEEP_ALARMS
 }
 
 class AlarmsViewModel(
@@ -123,8 +116,8 @@ class AlarmsViewModel(
         use24Hour: Boolean
     ): AlarmItemUiState {
         val alarm = details.alarm
-        val formattedTime = formatTime(alarm.time, use24Hour)
-        val formattedRepeat = formatRepeatDays(alarm.repeatDays)
+        val formattedTime = if (alarm.isInterval) formatInterval(alarm.intervalMinutes!!) else formatTime(alarm.time, use24Hour)
+        val formattedRepeat = if (alarm.isInterval) "Repeating interval" else formatRepeatDays(alarm.repeatDays)
 
         if (!alarm.enabled) {
             return AlarmItemUiState(
@@ -224,6 +217,7 @@ class AlarmsViewModel(
         launchAlarmAction {
             val today = LocalDate.now()
             repository.skipToday(alarm.id)
+            alarmScheduler.cancelAlarm(alarm.id)
             alarmScheduler.scheduleAlarm(alarm.id)
 
             val formattedTime = formatTime(alarm.time, _uiState.value.use24HourFormat)
@@ -232,7 +226,7 @@ class AlarmsViewModel(
                     alarmId = alarm.id,
                     alarmTitle = alarm.title.ifBlank { "Alarm" },
                     skippedDate = today,
-                    message = "Today's $formattedTime alarm skipped."
+                    message = "All remaining alarms today skipped."
                 )
             )
             dismissDisablePrompt()
@@ -295,45 +289,6 @@ class AlarmsViewModel(
         launchAlarmAction {
             alarmScheduler.cancelAlarm(alarmId)
             repository.deleteAlarm(alarmId)
-        }
-    }
-
-    fun showImAwakeDialog() {
-        _uiState.value = _uiState.value.copy(showImAwakeDialog = true)
-    }
-
-    fun dismissImAwakeDialog() {
-        _uiState.value = _uiState.value.copy(showImAwakeDialog = false)
-    }
-
-    fun handleImAwakeAction(action: ImAwakeAction) {
-        dismissImAwakeDialog()
-        if (action == ImAwakeAction.KEEP_ALARMS) return
-
-        launchAlarmAction {
-            val today = LocalDate.now()
-            val activeTodayItems = _uiState.value.alarmItems.filter {
-                it.alarmWithDetails.alarm.enabled &&
-                it.badgeStatus == AlarmBadgeStatus.ACTIVE &&
-                it.nextOccurrence?.toLocalDate() == today
-            }
-
-            when (action) {
-                ImAwakeAction.SKIP_TODAY_NEXT -> {
-                    activeTodayItems.minByOrNull { it.nextOccurrence ?: LocalDateTime.MAX }?.let { item ->
-                        skipToday(item.alarmWithDetails.alarm)
-                    }
-                }
-                ImAwakeAction.SKIP_UNTIL_NOON -> {
-                    val noon = LocalTime.of(12, 0)
-                    activeTodayItems.filter { it.alarmWithDetails.alarm.time.isBefore(noon) }
-                        .forEach { item ->
-                            repository.skipToday(item.alarmWithDetails.alarm.id)
-                            alarmScheduler.scheduleAlarm(item.alarmWithDetails.alarm.id)
-                        }
-                }
-                ImAwakeAction.KEEP_ALARMS -> {}
-            }
         }
     }
 

@@ -37,20 +37,24 @@ class AlarmReceiver : BroadcastReceiver() {
                 val isPaused = db.alarmPauseDao().getPausesListForAlarm(alarmId).any {
                     !today.isBefore(it.startDate) && !today.isAfter(it.endDate)
                 }
-                if (isSkipped || isPaused) {
+                val isQuiet = alarm.isInterval && alarm.quietHours.any { it.contains(java.time.LocalTime.now()) }
+                if (isSkipped || isPaused || isQuiet) {
                     repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.SKIPPED))
                     scheduler.scheduleAlarm(alarmId)
                     return@launch
                 }
-                if (action == ACTION_TRIGGER_ALARM && !scheduler.claimOccurrence(alarmId, alarm.time)) {
+                val claimed = action != ACTION_TRIGGER_ALARM || if (alarm.isInterval) {
+                    scheduler.claimIntervalOccurrence(alarmId, intent.getLongExtra(EXTRA_TRIGGER_AT, System.currentTimeMillis()))
+                } else scheduler.claimOccurrence(alarmId, alarm.time)
+                if (!claimed) {
                     scheduler.scheduleNextOccurrence(alarmId)
                     return@launch
                 }
                 // The service's full-screen notification is the supported background launch path.
                 // Starting an Activity directly from this receiver is blocked on modern Android.
-                AlarmRingtoneService.start(context, alarm)
+                AlarmRingtoneService.start(context, if (alarm.isInterval) alarm.copy(time = java.time.LocalTime.now()) else alarm)
                 repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.TRIGGERED))
-                if (action == ACTION_TRIGGER_ALARM && alarm.repeatDays.isNotEmpty()) {
+                if (action == ACTION_TRIGGER_ALARM && !alarm.isOneShot) {
                     scheduler.scheduleNextOccurrence(alarmId)
                 }
             } catch (e: Exception) {
