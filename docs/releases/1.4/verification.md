@@ -18,3 +18,5 @@ Validation on 27 October 2026:
 - Preflight warnings cover the existing backup setting, system broadcast receivers, required exact/full-screen alarm permissions and standard AGP bundle metadata. No credential files are present in the bundle. Server-side Console validation is checked before submission.
 
 The upload credentials are local-only in ignored signing.properties. Never commit the keystore or credentials.
+
+Play Console accepted the signed AAB and attached ReTrace mapping. The production release is set to a 100% rollout in existing targeted countries. The review request was submitted; Console shows Changes in review while automated quick checks run. Google approval and public availability are not yet confirmed. Managed publishing was on at submission.

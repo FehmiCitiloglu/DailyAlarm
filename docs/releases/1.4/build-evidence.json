@@ -8,5 +8,14 @@
   "unitTests": 51,
   "emulatorTests": 7,
   "preflightErrors": 0,
-  "status": "signed_and_uploaded_to_production_draft"
+  "status": "production_review_requested_quick_checks_running",
+  "managedPublishing": "on_pending_user_decision",
+  "rolloutPercentage": 100,
+  "productionReleaseName": "1.4 - Interval alarms",
+  "productionReleaseId": "2",
+  "playWarning": "Native debug symbols recommended; ReTrace mapping attached; no blocking errors",
+  "publishingUrl": "https://play.google.com/console/u/0/developers/7538126037693507706/app/4975871972830781505/publishing",
+  "sourceCommit": "a56d46df99af731ccc52cff4fa55979962ab7e33",
+  "githubChecks": "success",
+  "githubRun": "https://github.com/FehmiCitiloglu/DailyAlarm/actions/runs/40542172112"
 }
