@@ -1,3 +1,209 @@
 <resources>
     <string name="app_name">Daily Alarm</string>
+
+    <!-- Navigation -->
+    <string name="nav_alarms">Alarms</string>
+    <string name="nav_upcoming">Upcoming</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Save</string>
+    <string name="action_saving">Saving…</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_done">Done</string>
+    <string name="action_ok">OK</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_add_alarm">Add alarm</string>
+    <string name="action_skip_today">Skip alarm today</string>
+    <string name="action_skip_today_short">Skip today</string>
+    <string name="action_restore_today">Restore Today\'s Alarm</string>
+    <string name="action_resume_alarm">Resume Alarm</string>
+    <string name="action_pause_vacation">Pause / Vacation Mode</string>
+    <string name="action_snooze">Snooze</string>
+    <string name="action_snooze_minutes">Snooze (%1$d m)</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_stop">Stop</string>
+
+    <!-- Alarms Screen -->
+    <string name="empty_alarms_title">No Alarms Set</string>
+    <string name="empty_alarms_subtitle">Tap the button below to set your daily alarm.</string>
+    <string name="empty_alarms_button">Add Your First Alarm</string>
+    <string name="delete_alarm_title">Delete alarm?</string>
+    <string name="delete_alarm_message_list">This removes the alarm and its skip and pause rules.</string>
+    <string name="delete_alarm_message_edit">This alarm and its skip and pause rules will be removed.</string>
+
+    <!-- Alarm Card & Status -->
+    <string name="default_alarm_title">Alarm</string>
+    <string name="default_interval_alarm_title">Interval alarm</string>
+    <string name="cd_alarm_toggle">%1$s %2$s enabled</string>
+    <string name="cd_alarm_options">Alarm Options</string>
+    <string name="status_active">Active</string>
+    <string name="status_skipped_today">Skipped today</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_off">Off</string>
+    <string name="badge_silent">Silent</string>
+    <string name="label_quiet_hours_summary">Quiet hours: %1$s</string>
+    <string name="alarm_disabled">Disabled</string>
+    <string name="alarm_no_upcoming">No upcoming alarm</string>
+    <string name="alarm_next_prefix">Next: %1$s</string>
+    <string name="alarm_today_skipped">Today skipped</string>
+    <string name="alarm_today_skipped_next">Today skipped • Next: %1$s</string>
+    <string name="alarm_paused_until">Paused until %1$s</string>
+    <string name="alarm_paused_until_next">Paused until %1$s • Next: %2$s</string>
+    <string name="snackbar_all_skipped_today">All remaining alarms today skipped.</string>
+    <string name="snackbar_next_skipped">Next %1$s alarm skipped.</string>
+
+    <!-- Date & Time Formatting -->
+    <string name="today_at">Today at %1$s</string>
+    <string name="tomorrow_at">Tomorrow at %1$s</string>
+    <string name="date_at">%1$s at %2$s</string>
+    <string name="timeline_today_header">Today (%1$s)</string>
+    <string name="timeline_tomorrow_header">Tomorrow (%1$s)</string>
+    <string name="date_pattern_short">MMM d</string>
+    <string name="date_pattern_weekday_short">EEE, MMM d</string>
+    <string name="date_pattern_weekday_full">EEEE, MMM d</string>
+    <string name="date_pattern_pause_full">EEE, MMM d, yyyy</string>
+    <string name="interval_every_hours">Every %1$d h</string>
+    <string name="interval_every_minutes">Every %1$d min</string>
+    <string name="interval_every_hours_minutes">Every %1$d h %2$d min</string>
+
+    <!-- Repeat Rules -->
+    <string name="repeat_once">Once</string>
+    <string name="repeat_every_day">Every Day</string>
+    <string name="repeat_every_day_lower">Every day</string>
+    <string name="repeat_weekdays">Weekdays</string>
+    <string name="repeat_weekends">Weekends</string>
+    <string name="mode_repeating_interval">Repeating interval</string>
+    <string name="mode_at_time">At a time</string>
+
+    <!-- Add / Edit Alarm Screen -->
+    <string name="title_add_alarm">Add Alarm</string>
+    <string name="title_edit_alarm">Edit Alarm</string>
+    <string name="label_alarm_name">Alarm name</string>
+    <string name="placeholder_interval_name">Focus session, break, reminder…</string>
+    <string name="placeholder_clock_name">Meeting, workout, reminder…</string>
+    <string name="action_use_clock_dial">Use clock dial</string>
+    <string name="action_type_time">Type a time</string>
+    <string name="label_repeat_days">Repeat Days</string>
+    <string name="label_snooze_duration">Snooze Duration</string>
+    <string name="duration_minutes_full">%1$d minutes</string>
+    <string name="duration_min_short">%1$d min</string>
+    <string name="label_vibration">Vibration</string>
+    <string name="label_vibration_subtitle">Vibrate when alarm triggers</string>
+    <string name="label_alarm_sound">Alarm sound</string>
+    <string name="sound_system_default">System default</string>
+    <string name="sound_system_default_named">System default (%1$s)</string>
+    <string name="sound_silent">Silent</string>
+    <string name="sound_custom">Custom audio</string>
+    <string name="sound_silent_no_vibrate_warning">Sound is set to Silent and vibration is off — this alarm won\'t make sound or vibrate.</string>
+    <string name="dialog_choose_sound_title">Choose alarm sound</string>
+    <string name="sound_device_tones_header">Device alarm tones</string>
+    <string name="sound_no_device_tones">No built-in alarm tones found on this device.</string>
+    <string name="action_choose_audio_file">Choose audio file…</string>
+    <string name="cd_preview_sound">Preview %1$s</string>
+    <string name="cd_stop_preview">Stop preview</string>
+    <string name="sound_error_unplayable">Couldn\'t play the selected audio file.</string>
+    <string name="action_delete_alarm">Delete Alarm</string>
+
+    <!-- Interval Alarm Editor -->
+    <string name="quiet_hours_start_title">Quiet hours start</string>
+    <string name="quiet_hours_end_title">Quiet hours end</string>
+    <string name="label_repeat_every">Repeat every</string>
+    <string name="label_hours">Hours</string>
+    <string name="label_minutes">Minutes</string>
+    <string name="interval_description">The first alarm rings one full interval after saving. Skipped hours never shift the repeating rhythm.</string>
+    <string name="interval_anchor_note">This alarm keeps its original starting point when you edit its name or quiet hours.</string>
+    <string name="label_quiet_hours">Quiet hours</string>
+    <string name="label_quiet_hours_subtitle">Don\'t ring during these daily hours</string>
+    <string name="cd_quiet_hours_enabled">Quiet hours enabled</string>
+    <string name="label_from">From</string>
+    <string name="label_until">Until</string>
+    <string name="cd_remove_quiet_hours">Remove quiet hours %1$d</string>
+    <string name="quiet_hours_overnight">Continues into the next morning</string>
+    <string name="quiet_hours_same_error">Start and end must be different</string>
+    <string name="action_add_exclusion_hours">Add exclusion hours</string>
+    <string name="quiet_hours_end_note">The end time is allowed: an alarm at %1$s can ring when quiet hours end at %1$s.</string>
+    <string name="label_upcoming_rings">Upcoming rings</string>
+    <string name="quiet_hours_no_rings">No rings outside these exclusions. Adjust the interval or quiet hours.</string>
+    <string name="quiet_hours_preview_note">Exclusions skip matching rings. The next allowed ring stays on the original interval.</string>
+
+    <!-- Disable Confirm Dialog -->
+    <string name="disable_dialog_title">Disable Alarm?</string>
+    <string name="disable_dialog_message_skip_named">Turn off \"%1$s\", or skip the rest of today and keep your repeating schedule?</string>
+    <string name="disable_dialog_message_skip_unnamed">Turn off this alarm, or skip the rest of today and keep your repeating schedule?</string>
+    <string name="disable_dialog_message_off_named">Turn off \"%1$s\"? You can enable it again whenever you need it.</string>
+    <string name="disable_dialog_message_off_unnamed">Turn off this alarm? You can enable it again whenever you need it.</string>
+    <string name="action_disable_completely">Disable Completely</string>
+
+    <!-- Pause Date Dialog -->
+    <string name="pause_dialog_title">Pause alarm</string>
+    <string name="pause_dialog_message_named">Pause \"%1$s\" through the selected date. Your repeating schedule stays the same.</string>
+    <string name="pause_dialog_message_unnamed">Pause this alarm through the selected date. Your repeating schedule stays the same.</string>
+    <string name="pause_presets_label">Preset Durations:</string>
+    <string name="pause_3_days">3 Days</string>
+    <string name="pause_1_week">1 Week</string>
+    <string name="pause_2_weeks">2 Weeks</string>
+    <string name="pause_custom_date">Custom Date</string>
+    <string name="pause_summary">Paused through %1$s. Resumes the following day.</string>
+    <string name="action_confirm_pause">Confirm Pause</string>
+
+    <!-- Upcoming Timeline Screen -->
+    <string name="empty_upcoming">No upcoming occurrences found for active alarms.</string>
+    <string name="upcoming_header">Your next 14 days</string>
+    <string name="timeline_status_scheduled">SCHEDULED</string>
+    <string name="timeline_status_skipped">SKIPPED</string>
+    <string name="timeline_status_paused">PAUSED</string>
+    <string name="timeline_status_disabled">DISABLED</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_mode">Theme Mode</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english">English</string>
+    <string name="language_turkish">Türkçe</string>
+    <string name="settings_24h_time">24-hour time</string>
+    <string name="settings_24h_example">e.g. %1$s</string>
+    <string name="settings_alarm_defaults">Alarm Defaults</string>
+    <string name="settings_default_snooze">Default Snooze Duration</string>
+    <string name="settings_default_sound">Default Alarm Sound</string>
+    <string name="settings_alarm_safety">Alarm safety</string>
+    <string name="settings_confirm_disable">Confirm Before Disabling</string>
+    <string name="settings_confirm_disable_subtitle">Choose between skipping the next alarm and turning it off.</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- Readiness Card -->
+    <string name="readiness_title">Finish alarm setup</string>
+    <string name="readiness_subtitle">Allow these settings so alarms can alert you on time and show controls on the lock screen.</string>
+    <string name="readiness_exact">Allow alarms &amp; reminders</string>
+    <string name="readiness_notifications">Allow alarm notifications</string>
+    <string name="readiness_fullscreen">Allow lock screen alerts</string>
+
+    <!-- Ringing & Notifications -->
+    <string name="cd_ringing_alarm">Ringing Alarm</string>
+    <string name="channel_ringing_name">Ringing alarms</string>
+    <string name="channel_ringing_desc">Alarm controls and lock-screen alerts; sound is played by the alarm service</string>
+    <string name="channel_upcoming_name">Upcoming alarms</string>
+    <string name="channel_upcoming_desc">Notifications for upcoming alarms</string>
+    <string name="notif_ringing_text">Alarm ringing · Snooze for %1$d min</string>
+    <string name="notif_upcoming_title">Upcoming: %1$s</string>
+    <string name="notif_upcoming_text">In %1$d minutes (%2$s)</string>
+
+    <!-- Errors -->
+    <string name="error_interval_range">Choose an interval from 1 minute to 7 days.</string>
+    <string name="error_no_rings_outside_quiet">No alarm fits outside these quiet hours. Change the interval or exclusion hours.</string>
+    <string name="error_quiet_hours_same">Quiet hours must have different start and end times.</string>
+    <string name="error_quiet_hours_full_day">Quiet hours cannot cover the entire day.</string>
+    <string name="error_pause_past_date">Pause end date must be today or later.</string>
+    <string name="error_save_alarm">Could not save this alarm. Please try again.</string>
+    <string name="error_delete_alarm">Could not delete this alarm. Please try again.</string>
+    <string name="error_update_alarm">Could not update the alarm. Check alarm permissions and try again.</string>
+    <string name="error_update_occurrence">Could not update this occurrence. Check alarm permissions and try again.</string>
 </resources>

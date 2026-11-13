@@ -1,5 +1,7 @@
 package com.fehmicitiloglu.dailyalarm.data.repository
 
+import androidx.annotation.StringRes
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.data.dao.AlarmDao
 import com.fehmicitiloglu.dailyalarm.data.dao.AlarmExceptionDao
 import com.fehmicitiloglu.dailyalarm.data.dao.AlarmHistoryDao
@@ -16,6 +18,11 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+
+class AlarmValidationException(
+    @param:StringRes val messageResId: Int,
+    message: String
+) : IllegalArgumentException(message)
 
 class AlarmRepositoryImpl(
     private val alarmDao: AlarmDao,
@@ -91,7 +98,9 @@ class AlarmRepositoryImpl(
 
     override suspend fun pauseUntil(alarmId: Long, endDate: LocalDate, reason: String?) {
         val startDate = LocalDate.now(clock)
-        require(!endDate.isBefore(startDate)) { "Pause end date must be today or later" }
+        if (endDate.isBefore(startDate)) {
+            throw AlarmValidationException(R.string.error_pause_past_date, "Pause end date must be today or later")
+        }
         if (alarmDao.getAlarmById(alarmId) == null) return
         alarmPauseDao.insertPause(
             AlarmPause(
@@ -129,11 +138,18 @@ class AlarmRepositoryImpl(
     private fun prepareForSave(alarm: Alarm): Alarm {
         val now = LocalDateTime.now(clock)
         if (alarm.isInterval) {
-            require(alarm.intervalMinutes in 1..10080) { "Choose an interval between 1 minute and 7 days" }
-            require(alarm.quietHours.none { it.start == it.end }) { "Quiet hours must have different start and end times" }
-            require((0 until 1440).any { minute ->
-                alarm.quietHours.none { it.contains(java.time.LocalTime.of(minute / 60, minute % 60)) }
-            }) { "Quiet hours cannot cover the entire day" }
+            if (alarm.intervalMinutes !in 1..10080) {
+                throw AlarmValidationException(R.string.error_interval_range, "Choose an interval between 1 minute and 7 days")
+            }
+            if (alarm.quietHours.any { it.start == it.end }) {
+                throw AlarmValidationException(R.string.error_quiet_hours_same, "Quiet hours must have different start and end times")
+            }
+            if ((0 until 1440).none { minute ->
+                    alarm.quietHours.none { it.contains(java.time.LocalTime.of(minute / 60, minute % 60)) }
+                }
+            ) {
+                throw AlarmValidationException(R.string.error_quiet_hours_full_day, "Quiet hours cannot cover the entire day")
+            }
             return alarm.copy(
                 oneShotDate = null, repeatDays = emptySet(),
                 intervalAnchorMillis = alarm.intervalAnchorMillis ?: clock.millis(), updatedAt = clock.millis()

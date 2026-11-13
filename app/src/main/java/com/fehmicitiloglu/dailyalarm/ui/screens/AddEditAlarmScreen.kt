@@ -31,7 +31,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.fehmicitiloglu.dailyalarm.ui.components.AlarmSoundPickerDialog
+import com.fehmicitiloglu.dailyalarm.ui.components.AlarmSoundSettingRow
 import com.fehmicitiloglu.dailyalarm.ui.components.IntervalAlarmEditor
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,23 +55,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.AddEditAlarmViewModel
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.RepeatPreset
+import com.fehmicitiloglu.dailyalarm.ui.viewmodel.asString
+import com.fehmicitiloglu.dailyalarm.ui.viewmodel.currentAppLocale
+import com.fehmicitiloglu.dailyalarm.util.AlarmSoundHelper
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.TextStyle
-import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -79,18 +89,30 @@ fun AddEditAlarmScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var showSoundPicker by remember { mutableStateOf(false) }
     var useKeyboard by remember { mutableStateOf(false) }
+
+    if (showSoundPicker) {
+        AlarmSoundPickerDialog(
+            currentSoundUri = uiState.soundUri,
+            onSoundSelected = { uri ->
+                viewModel.onSoundUriChange(uri)
+                showSoundPicker = false
+            },
+            onDismiss = { showSoundPicker = false }
+        )
+    }
 
     if (showDeleteConfirmation) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Delete alarm?") },
-            text = { Text("This alarm and its skip and pause rules will be removed.") },
+            title = { Text(stringResource(R.string.delete_alarm_title)) },
+            text = { Text(stringResource(R.string.delete_alarm_message_edit)) },
             confirmButton = { TextButton(onClick = {
                 showDeleteConfirmation = false
                 viewModel.deleteAlarm()
-            }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { showDeleteConfirmation = false }) { Text("Cancel") } }
+            }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { showDeleteConfirmation = false }) { Text(stringResource(R.string.action_cancel)) } }
         )
     }
 
@@ -108,11 +130,13 @@ fun AddEditAlarmScreen(
     }
 
     val initialTime = uiState.selectedTime
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = uiState.use24HourFormat
-    )
+    val timePickerState = key(uiState.use24HourFormat) {
+        rememberTimePickerState(
+            initialHour = initialTime.hour,
+            initialMinute = initialTime.minute,
+            is24Hour = uiState.use24HourFormat
+        )
+    }
 
     LaunchedEffect(timePickerState.hour, timePickerState.minute) {
         viewModel.onTimeChange(LocalTime.of(timePickerState.hour, timePickerState.minute))
@@ -124,13 +148,13 @@ fun AddEditAlarmScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (uiState.alarmId == null) "Add Alarm" else "Edit Alarm",
+                        text = stringResource(if (uiState.alarmId == null) R.string.title_add_alarm else R.string.title_edit_alarm),
                         fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
                 actions = {
@@ -139,7 +163,7 @@ fun AddEditAlarmScreen(
                         enabled = !uiState.isSaving
                     ) {
                         Text(
-                            text = if (uiState.isSaving) "Saving…" else "Save",
+                            text = stringResource(if (uiState.isSaving) R.string.action_saving else R.string.action_save),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -163,16 +187,16 @@ fun AddEditAlarmScreen(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilterChip(selected = !uiState.intervalMode, onClick = { viewModel.onIntervalModeChange(false) },
-                    label = { Text("At a time") }, modifier = Modifier.weight(1f))
+                    label = { Text(stringResource(R.string.mode_at_time)) }, modifier = Modifier.weight(1f))
                 FilterChip(selected = uiState.intervalMode, onClick = { viewModel.onIntervalModeChange(true) },
-                    label = { Text("Repeating interval") }, modifier = Modifier.weight(1f))
+                    label = { Text(stringResource(R.string.mode_repeating_interval)) }, modifier = Modifier.weight(1f))
             }
             // Alarm Title / Name
             OutlinedTextField(
                 value = uiState.title,
                 onValueChange = { viewModel.onTitleChange(it) },
-                label = { Text("Alarm name") },
-                placeholder = { Text(if (uiState.intervalMode) "Codex session, break, reminder…" else "Meeting, workout, reminder…") },
+                label = { Text(stringResource(R.string.label_alarm_name)) },
+                placeholder = { Text(stringResource(if (uiState.intervalMode) R.string.placeholder_interval_name else R.string.placeholder_clock_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
@@ -206,7 +230,7 @@ fun AddEditAlarmScreen(
                         }
                         if (!compact) {
                             TextButton(onClick = { useKeyboard = !useKeyboard }) {
-                                Text(if (useKeyboard) "Use clock dial" else "Type a time")
+                                Text(stringResource(if (useKeyboard) R.string.action_use_clock_dial else R.string.action_type_time))
                             }
                         }
                     }
@@ -215,7 +239,7 @@ fun AddEditAlarmScreen(
 
             }
             uiState.errorMessage?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text(message.asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
             if (!uiState.intervalMode) {
@@ -226,7 +250,7 @@ fun AddEditAlarmScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Repeat Days",
+                        text = stringResource(R.string.label_repeat_days),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -240,22 +264,22 @@ fun AddEditAlarmScreen(
                         FilterChip(
                             selected = uiState.repeatDays.size == 7,
                             onClick = { viewModel.onRepeatPresetSelected(RepeatPreset.EVERY_DAY) },
-                            label = { Text("Every Day") }
+                            label = { Text(stringResource(R.string.repeat_every_day)) }
                         )
                         FilterChip(
                             selected = uiState.repeatDays == setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
                             onClick = { viewModel.onRepeatPresetSelected(RepeatPreset.WEEKDAYS) },
-                            label = { Text("Weekdays") }
+                            label = { Text(stringResource(R.string.repeat_weekdays)) }
                         )
                         FilterChip(
                             selected = uiState.repeatDays == setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
                             onClick = { viewModel.onRepeatPresetSelected(RepeatPreset.WEEKENDS) },
-                            label = { Text("Weekends") }
+                            label = { Text(stringResource(R.string.repeat_weekends)) }
                         )
                         FilterChip(
                             selected = uiState.repeatDays.isEmpty(),
                             onClick = { viewModel.onRepeatPresetSelected(RepeatPreset.NONE) },
-                            label = { Text("Once") }
+                            label = { Text(stringResource(R.string.repeat_once)) }
                         )
                     }
 
@@ -295,12 +319,12 @@ fun AddEditAlarmScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Snooze Duration",
+                                text = stringResource(R.string.label_snooze_duration),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "${uiState.snoozeDurationMinutes} minutes",
+                                text = stringResource(R.string.duration_minutes_full, uiState.snoozeDurationMinutes),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -309,25 +333,43 @@ fun AddEditAlarmScreen(
 
                         Slider(
                             value = uiState.snoozeDurationMinutes.toFloat(),
-                            onValueChange = { viewModel.onSnoozeDurationChange(it.toInt()) },
+                            onValueChange = { viewModel.onSnoozeDurationChange(it.roundToInt()) },
                             valueRange = 5f..30f,
                             steps = 4
                         )
                     }
 
+                    HorizontalDivider()
+
+                    AlarmSoundSettingRow(
+                        label = stringResource(R.string.label_alarm_sound),
+                        soundUri = uiState.soundUri,
+                        onClick = { showSoundPicker = true }
+                    )
+
+                    HorizontalDivider()
+
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .toggleable(
+                                value = uiState.vibrationEnabled,
+                                role = Role.Switch,
+                                onValueChange = { viewModel.onVibrationToggle(it) }
+                            )
+                            .padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Vibration",
+                                text = stringResource(R.string.label_vibration),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Vibrate when alarm triggers",
+                                text = stringResource(R.string.label_vibration_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -335,7 +377,15 @@ fun AddEditAlarmScreen(
 
                         Switch(
                             checked = uiState.vibrationEnabled,
-                            onCheckedChange = { viewModel.onVibrationToggle(it) }
+                            onCheckedChange = null
+                        )
+                    }
+
+                    if (AlarmSoundHelper.isSilentSound(uiState.soundUri) && !uiState.vibrationEnabled) {
+                        Text(
+                            text = stringResource(R.string.sound_silent_no_vibrate_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
                         )
                     }
                 }
@@ -354,7 +404,7 @@ fun AddEditAlarmScreen(
                 ) {
                     Icon(Icons.Outlined.Delete, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Delete Alarm")
+                    Text(stringResource(R.string.action_delete_alarm))
                 }
             }
         }
@@ -368,21 +418,28 @@ fun DaySelectorChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shortName = day.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).take(2)
+    val locale = currentAppLocale()
+    val shortName = day.getDisplayName(TextStyle.SHORT, locale)
+    val fullName = day.getDisplayName(TextStyle.FULL, locale)
     Surface(
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .semantics { contentDescription = day.getDisplayName(TextStyle.FULL, Locale.ENGLISH) }
+            .semantics { contentDescription = fullName }
             .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onClick() }),
         shape = CircleShape,
         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = shortName,
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

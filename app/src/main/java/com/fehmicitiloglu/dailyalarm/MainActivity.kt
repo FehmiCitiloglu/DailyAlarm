@@ -1,5 +1,6 @@
 package com.fehmicitiloglu.dailyalarm
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -25,8 +26,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -34,8 +36,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.fehmicitiloglu.dailyalarm.data.repository.SettingsRepository
+import com.fehmicitiloglu.dailyalarm.notification.AlarmNotificationHelper
 import com.fehmicitiloglu.dailyalarm.scheduler.AlarmSchedulerImpl
-import kotlinx.coroutines.launch
 import com.fehmicitiloglu.dailyalarm.ui.navigation.AddEditAlarmNavKey
 import com.fehmicitiloglu.dailyalarm.ui.navigation.AlarmsNavKey
 import com.fehmicitiloglu.dailyalarm.ui.navigation.SettingsNavKey
@@ -50,12 +52,20 @@ import com.fehmicitiloglu.dailyalarm.ui.viewmodel.AlarmsViewModel
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.AppViewModelFactory
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.SettingsViewModel
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.UpcomingTimelineViewModel
+import com.fehmicitiloglu.dailyalarm.util.AppLocaleHelper
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Ensure notification channels exist early so Settings & readiness checks reflect them immediately.
+        AlarmNotificationHelper(applicationContext)
 
         setContent {
             val settingsRepo = remember { SettingsRepository(applicationContext) }
@@ -69,6 +79,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        SettingsRepository(applicationContext).refreshDeviceTimeFormat()
         // Reconcile restored data and access changes after returning from system settings.
         lifecycleScope.launch {
             runCatching { AlarmSchedulerImpl(applicationContext).rescheduleAllAlarms() }
@@ -127,6 +138,10 @@ fun MainAppScreen() {
         }
     }
 
+    val alarmsLabel = stringResource(R.string.nav_alarms)
+    val upcomingLabel = stringResource(R.string.nav_upcoming)
+    val settingsLabel = stringResource(R.string.nav_settings)
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
@@ -135,29 +150,35 @@ fun MainAppScreen() {
                     NavigationBarItem(
                         selected = currentTopLevelTab == AlarmsNavKey,
                         onClick = {
-                            backStack.clear()
-                            backStack.add(AlarmsNavKey)
+                            if (currentRoute != AlarmsNavKey) {
+                                backStack.clear()
+                                backStack.add(AlarmsNavKey)
+                            }
                         },
-                        icon = { Icon(Icons.Default.Alarm, contentDescription = "Alarms") },
-                        label = { Text("Alarms") }
+                        icon = { Icon(Icons.Default.Alarm, contentDescription = alarmsLabel) },
+                        label = { Text(alarmsLabel) }
                     )
                     NavigationBarItem(
                         selected = currentTopLevelTab == UpcomingNavKey,
                         onClick = {
-                            backStack.clear()
-                            backStack.add(UpcomingNavKey)
+                            if (currentRoute != UpcomingNavKey) {
+                                backStack.clear()
+                                backStack.add(UpcomingNavKey)
+                            }
                         },
-                        icon = { Icon(Icons.Default.CalendarToday, contentDescription = "Upcoming") },
-                        label = { Text("Upcoming") }
+                        icon = { Icon(Icons.Default.CalendarToday, contentDescription = upcomingLabel) },
+                        label = { Text(upcomingLabel) }
                     )
                     NavigationBarItem(
                         selected = currentTopLevelTab == SettingsNavKey,
                         onClick = {
-                            backStack.clear()
-                            backStack.add(SettingsNavKey)
+                            if (currentRoute != SettingsNavKey) {
+                                backStack.clear()
+                                backStack.add(SettingsNavKey)
+                            }
                         },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                        label = { Text("Settings") }
+                        icon = { Icon(Icons.Default.Settings, contentDescription = settingsLabel) },
+                        label = { Text(settingsLabel) }
                     )
                 }
             }

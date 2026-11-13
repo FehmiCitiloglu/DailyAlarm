@@ -2,30 +2,27 @@ package com.fehmicitiloglu.dailyalarm.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.fehmicitiloglu.dailyalarm.R
+import com.fehmicitiloglu.dailyalarm.data.repository.SettingsRepository
 import com.fehmicitiloglu.dailyalarm.domain.calculator.NextAlarmCalculator
 import com.fehmicitiloglu.dailyalarm.domain.model.Alarm
 import com.fehmicitiloglu.dailyalarm.domain.model.AlarmWithDetails
 import com.fehmicitiloglu.dailyalarm.domain.model.ExceptionType
 import com.fehmicitiloglu.dailyalarm.domain.repository.AlarmRepository
-import com.fehmicitiloglu.dailyalarm.data.repository.SettingsRepository
 import com.fehmicitiloglu.dailyalarm.scheduler.AlarmScheduler
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 enum class AlarmBadgeStatus {
     ACTIVE,
@@ -37,9 +34,10 @@ enum class AlarmBadgeStatus {
 data class AlarmItemUiState(
     val alarmWithDetails: AlarmWithDetails,
     val nextOccurrence: LocalDateTime?,
-    val formattedTime: String,
-    val formattedRepeat: String,
-    val formattedNextOccurrence: String,
+    val formattedTime: UiText,
+    val formattedRepeat: UiText,
+    val formattedNextOccurrence: UiText,
+    val formattedQuietHours: List<Pair<UiText, UiText>> = emptyList(),
     val badgeStatus: AlarmBadgeStatus,
     val pauseUntilDate: LocalDate? = null,
     val todaySkippedDate: LocalDate? = null
@@ -52,15 +50,15 @@ data class AlarmsUiState(
     val alarmToDisablePrompt: Alarm? = null,
     val alarmToPausePrompt: Alarm? = null,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: UiText? = null
 )
 
 sealed interface UndoEvent {
     data class AlarmSkipped(
         val alarmId: Long,
-        val alarmTitle: String,
+        val alarmTitle: String?,
         val skippedDate: LocalDate,
-        val message: String
+        val message: UiText
     ) : UndoEvent
 }
 
@@ -70,7 +68,12 @@ class AlarmsViewModel(
     private val alarmScheduler: AlarmScheduler
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AlarmsUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(
+        AlarmsUiState(
+            use24HourFormat = settingsRepository.isDevice24HourFormat(),
+            isLoading = true
+        )
+    )
     val uiState: StateFlow<AlarmsUiState> = _uiState.asStateFlow()
 
     private val _undoEvents = MutableSharedFlow<UndoEvent>()
@@ -116,8 +119,23 @@ class AlarmsViewModel(
         use24Hour: Boolean
     ): AlarmItemUiState {
         val alarm = details.alarm
-        val formattedTime = if (alarm.isInterval) formatInterval(alarm.intervalMinutes!!) else formatTime(alarm.time, use24Hour)
-        val formattedRepeat = if (alarm.isInterval) "Repeating interval" else formatRepeatDays(alarm.repeatDays)
+        val formattedTime = if (alarm.isInterval) {
+            formatIntervalUiText(alarm.intervalMinutes!!)
+        } else {
+            UiText.FormattedTime(alarm.time, use24Hour)
+        }
+        val formattedRepeat = if (alarm.isInterval) {
+            UiText.Resource(R.string.mode_repeating_interval)
+        } else {
+            formatRepeatDaysUiText(alarm.repeatDays)
+        }
+        val formattedQuietHours = if (alarm.isInterval) {
+            alarm.quietHours.map {
+                UiText.FormattedTime(it.start, use24Hour) to UiText.FormattedTime(it.end, use24Hour)
+            }
+        } else {
+            emptyList()
+        }
 
         if (!alarm.enabled) {
             return AlarmItemUiState(
@@ -125,7 +143,8 @@ class AlarmsViewModel(
                 nextOccurrence = null,
                 formattedTime = formattedTime,
                 formattedRepeat = formattedRepeat,
-                formattedNextOccurrence = "Disabled",
+                formattedNextOccurrence = UiText.Resource(R.string.alarm_disabled),
+                formattedQuietHours = formattedQuietHours,
                 badgeStatus = AlarmBadgeStatus.DISABLED
             )
         }
@@ -143,7 +162,7 @@ class AlarmsViewModel(
         )
 
         val badgeStatus: AlarmBadgeStatus
-        val formattedNext: String
+        val formattedNext: UiText
         var pauseUntilDate: LocalDate? = null
         var todaySkippedDate: LocalDate? = null
 
@@ -152,27 +171,37 @@ class AlarmsViewModel(
                 badgeStatus = AlarmBadgeStatus.SKIPPED_TODAY
                 todaySkippedDate = today
                 formattedNext = if (nextOccurrence != null) {
-                    "Today skipped • Next: ${formatDateTime(nextOccurrence, use24Hour)}"
+                    UiText.Resource(
+                        R.string.alarm_today_skipped_next,
+                        UiText.FormattedDateTime(nextOccurrence, use24Hour)
+                    )
                 } else {
-                    "Today skipped"
+                    UiText.Resource(R.string.alarm_today_skipped)
                 }
             }
             activePause != null -> {
                 badgeStatus = AlarmBadgeStatus.PAUSED
                 pauseUntilDate = activePause.endDate
-                val formattedEndDate = activePause.endDate.format(DateTimeFormatter.ofPattern("MMM d"))
+                val formattedEndDate = UiText.FormattedDate(activePause.endDate, R.string.date_pattern_short)
                 formattedNext = if (nextOccurrence != null) {
-                    "Paused until $formattedEndDate • Next: ${formatDateTime(nextOccurrence, use24Hour)}"
+                    UiText.Resource(
+                        R.string.alarm_paused_until_next,
+                        formattedEndDate,
+                        UiText.FormattedDateTime(nextOccurrence, use24Hour)
+                    )
                 } else {
-                    "Paused until $formattedEndDate"
+                    UiText.Resource(R.string.alarm_paused_until, formattedEndDate)
                 }
             }
             else -> {
                 badgeStatus = AlarmBadgeStatus.ACTIVE
                 formattedNext = if (nextOccurrence != null) {
-                    "Next: ${formatDateTime(nextOccurrence, use24Hour)}"
+                    UiText.Resource(
+                        R.string.alarm_next_prefix,
+                        UiText.FormattedDateTime(nextOccurrence, use24Hour)
+                    )
                 } else {
-                    "No upcoming alarm"
+                    UiText.Resource(R.string.alarm_no_upcoming)
                 }
             }
         }
@@ -183,6 +212,7 @@ class AlarmsViewModel(
             formattedTime = formattedTime,
             formattedRepeat = formattedRepeat,
             formattedNextOccurrence = formattedNext,
+            formattedQuietHours = formattedQuietHours,
             badgeStatus = badgeStatus,
             pauseUntilDate = pauseUntilDate,
             todaySkippedDate = todaySkippedDate
@@ -220,13 +250,12 @@ class AlarmsViewModel(
             alarmScheduler.cancelAlarm(alarm.id)
             alarmScheduler.scheduleAlarm(alarm.id)
 
-            val formattedTime = formatTime(alarm.time, _uiState.value.use24HourFormat)
             _undoEvents.emit(
                 UndoEvent.AlarmSkipped(
                     alarmId = alarm.id,
-                    alarmTitle = alarm.title.ifBlank { "Alarm" },
+                    alarmTitle = alarm.title.takeIf { it.isNotBlank() },
                     skippedDate = today,
-                    message = "All remaining alarms today skipped."
+                    message = UiText.Resource(R.string.snackbar_all_skipped_today)
                 )
             )
             dismissDisablePrompt()
@@ -239,15 +268,18 @@ class AlarmsViewModel(
             if (nextOccurrence != null) {
                 val skipDate = nextOccurrence.toLocalDate()
                 repository.skipOccurrence(alarm.id, skipDate)
+                alarmScheduler.cancelAlarm(alarm.id)
                 alarmScheduler.scheduleAlarm(alarm.id)
 
-                val formattedTime = formatTime(alarm.time, _uiState.value.use24HourFormat)
                 _undoEvents.emit(
                     UndoEvent.AlarmSkipped(
                         alarmId = alarm.id,
-                        alarmTitle = alarm.title.ifBlank { "Alarm" },
+                        alarmTitle = alarm.title.takeIf { it.isNotBlank() },
                         skippedDate = skipDate,
-                        message = "Next $formattedTime alarm skipped."
+                        message = UiText.Resource(
+                            R.string.snackbar_next_skipped,
+                            UiText.FormattedTime(alarm.time, _uiState.value.use24HourFormat)
+                        )
                     )
                 )
             }
@@ -301,39 +333,12 @@ class AlarmsViewModel(
             try {
                 action()
             } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (error is CancellationException) throw error
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Could not update the alarm. Check alarm permissions and try again."
+                    errorMessage = UiText.Resource(R.string.error_update_alarm)
                 )
             }
         }
-    }
-
-    private fun formatTime(time: LocalTime, use24Hour: Boolean): String {
-        val pattern = if (use24Hour) "HH:mm" else "h:mm a"
-        return time.format(DateTimeFormatter.ofPattern(pattern))
-    }
-
-    private fun formatDateTime(dateTime: LocalDateTime, use24Hour: Boolean): String {
-        val today = LocalDate.now()
-        val timeStr = formatTime(dateTime.toLocalTime(), use24Hour)
-        return when (dateTime.toLocalDate()) {
-            today -> "Today at $timeStr"
-            today.plusDays(1) -> "Tomorrow at $timeStr"
-            else -> "${dateTime.format(DateTimeFormatter.ofPattern("EEE, MMM d"))} at $timeStr"
-        }
-    }
-
-    private fun formatRepeatDays(repeatDays: Set<DayOfWeek>): String {
-        if (repeatDays.isEmpty()) return "Once"
-        if (repeatDays.size == 7) return "Every day"
-        val weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
-        if (repeatDays == weekdays) return "Weekdays"
-        val weekends = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
-        if (repeatDays == weekends) return "Weekends"
-
-        return repeatDays.sortedBy { it.value }
-            .joinToString(" ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
     }
 }
 

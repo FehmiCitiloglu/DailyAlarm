@@ -28,6 +28,10 @@ class AlarmNavigationTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Before fun clearAlarms() = runBlocking {
+        com.fehmicitiloglu.dailyalarm.util.AppLocaleHelper.setSelectedLanguage(
+            context,
+            com.fehmicitiloglu.dailyalarm.util.AppLocaleHelper.LANGUAGE_SYSTEM
+        )
         val database = AlarmDatabase.getInstance(context)
         database.alarmDao().getAllAlarms().first().forEach {
             AlarmSchedulerImpl(context).cancelAlarm(it.id)

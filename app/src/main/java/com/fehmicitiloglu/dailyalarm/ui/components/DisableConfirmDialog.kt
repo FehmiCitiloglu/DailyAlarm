@@ -13,8 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.domain.model.Alarm
 
 @Composable
@@ -29,17 +31,25 @@ fun DisableConfirmDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Disable Alarm?",
+                text = stringResource(R.string.disable_dialog_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Column {
-                val nameStr = if (alarm.title.isNotBlank()) "\"${alarm.title}\"" else "this alarm"
+                val message = when {
+                    canSkipNext && alarm.title.isNotBlank() ->
+                        stringResource(R.string.disable_dialog_message_skip_named, alarm.title)
+                    canSkipNext ->
+                        stringResource(R.string.disable_dialog_message_skip_unnamed)
+                    alarm.title.isNotBlank() ->
+                        stringResource(R.string.disable_dialog_message_off_named, alarm.title)
+                    else ->
+                        stringResource(R.string.disable_dialog_message_off_unnamed)
+                }
                 Text(
-                    text = if (canSkipNext) "Turn off $nameStr, or skip the rest of today and keep your repeating schedule?"
-                        else "Turn off $nameStr? You can enable it again whenever you need it.",
+                    text = message,
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -47,15 +57,15 @@ fun DisableConfirmDialog(
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (canSkipNext) {
-                  Button(
-                    onClick = onSkipToday,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Skip alarm today")
-                }
+                    Button(
+                        onClick = onSkipToday,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(stringResource(R.string.action_skip_today))
+                    }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 OutlinedButton(
@@ -63,7 +73,7 @@ fun DisableConfirmDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Disable Completely")
+                    Text(stringResource(R.string.action_disable_completely))
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -72,7 +82,7 @@ fun DisableConfirmDialog(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         },

@@ -2,24 +2,18 @@ package com.fehmicitiloglu.dailyalarm.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.data.repository.SettingsRepository
-import com.fehmicitiloglu.dailyalarm.domain.calculator.NextAlarmCalculator
-import com.fehmicitiloglu.dailyalarm.domain.model.AlarmWithDetails
-import com.fehmicitiloglu.dailyalarm.domain.model.ExceptionType
 import com.fehmicitiloglu.dailyalarm.domain.repository.AlarmRepository
 import com.fehmicitiloglu.dailyalarm.scheduler.AlarmScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 enum class TimelineOccurrenceStatus {
     NORMAL,
@@ -30,17 +24,18 @@ enum class TimelineOccurrenceStatus {
 
 data class TimelineItemUiState(
     val alarmId: Long,
-    val alarmTitle: String,
+    val alarmTitle: UiText,
     val time: LocalTime,
     val date: LocalDate,
     val formattedTime: String,
+    val formattedTimeText: UiText,
     val status: TimelineOccurrenceStatus,
-    val repeatSummary: String
+    val repeatSummary: UiText
 )
 
 data class DayGroupTimelineUiState(
     val date: LocalDate,
-    val formattedDayHeader: String,
+    val formattedDayHeader: UiText,
     val items: List<TimelineItemUiState>
 )
 
@@ -48,7 +43,7 @@ data class UpcomingTimelineUiState(
     val dayGroups: List<DayGroupTimelineUiState> = emptyList(),
     val use24HourFormat: Boolean = false,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: UiText? = null
 )
 
 class UpcomingTimelineViewModel(
@@ -57,7 +52,12 @@ class UpcomingTimelineViewModel(
     private val alarmScheduler: AlarmScheduler
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(UpcomingTimelineUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(
+        UpcomingTimelineUiState(
+            use24HourFormat = settingsRepository.isDevice24HourFormat(),
+            isLoading = true
+        )
+    )
     val uiState: StateFlow<UpcomingTimelineUiState> = _uiState.asStateFlow()
 
     init {
@@ -82,6 +82,7 @@ class UpcomingTimelineViewModel(
     fun skipOccurrence(alarmId: Long, date: LocalDate) {
         launchAlarmAction {
             repository.skipOccurrence(alarmId, date)
+            alarmScheduler.cancelAlarm(alarmId)
             alarmScheduler.scheduleAlarm(alarmId)
         }
     }
@@ -102,13 +103,11 @@ class UpcomingTimelineViewModel(
             try {
                 action()
             } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (error is CancellationException) throw error
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Could not update this occurrence. Check alarm permissions and try again."
+                    errorMessage = UiText.Resource(R.string.error_update_occurrence)
                 )
             }
         }
     }
-
-
 }

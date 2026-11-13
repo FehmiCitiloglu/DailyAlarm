@@ -38,14 +38,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.ui.theme.OnSkippedOrangeContainer
 import com.fehmicitiloglu.dailyalarm.ui.theme.SkippedOrangeContainer
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.DayGroupTimelineUiState
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.TimelineItemUiState
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.TimelineOccurrenceStatus
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.UpcomingTimelineViewModel
+import com.fehmicitiloglu.dailyalarm.ui.viewmodel.asString
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,10 +59,11 @@ fun UpcomingTimelineScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { message ->
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(message.asString(context))
             viewModel.clearError()
         }
     }
@@ -70,7 +75,7 @@ fun UpcomingTimelineScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Upcoming",
+                        text = stringResource(R.string.nav_upcoming),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.headlineMedium
                     )
@@ -98,7 +103,7 @@ fun UpcomingTimelineScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No upcoming occurrences found for active alarms.",
+                            text = stringResource(R.string.empty_upcoming),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -111,8 +116,11 @@ fun UpcomingTimelineScreen(
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
                         item {
-                            Text("Your next 14 days", style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                text = stringResource(R.string.upcoming_header),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         items(
                             items = uiState.dayGroups,
@@ -140,7 +148,7 @@ fun DayGroupSection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = group.formattedDayHeader,
+            text = group.formattedDayHeader.asString(),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -183,7 +191,7 @@ fun TimelineOccurrenceCard(
             Column(modifier = Modifier.weight(1f)) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = item.formattedTime,
+                        text = item.formattedTimeText.asString(),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -193,7 +201,7 @@ fun TimelineOccurrenceCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${item.alarmTitle} • ${item.repeatSummary}",
+                    text = "${item.alarmTitle.asString()} • ${item.repeatSummary.asString()}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -210,7 +218,7 @@ fun TimelineOccurrenceCard(
                     ) {
                         Icon(Icons.Outlined.SkipNext, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Skip today")
+                        Text(stringResource(R.string.action_skip_today_short))
                     }
                 }
                 TimelineOccurrenceStatus.SKIPPED -> {
@@ -220,7 +228,7 @@ fun TimelineOccurrenceCard(
                     ) {
                         Icon(Icons.Outlined.Restore, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Restore")
+                        Text(stringResource(R.string.action_restore))
                     }
                 }
                 TimelineOccurrenceStatus.PAUSED, TimelineOccurrenceStatus.DISABLED -> {}
@@ -235,22 +243,22 @@ fun TimelineBadge(status: TimelineOccurrenceStatus) {
         TimelineOccurrenceStatus.NORMAL -> Triple(
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
-            "SCHEDULED"
+            stringResource(R.string.timeline_status_scheduled)
         )
         TimelineOccurrenceStatus.SKIPPED -> Triple(
             SkippedOrangeContainer,
             OnSkippedOrangeContainer,
-            "SKIPPED"
+            stringResource(R.string.timeline_status_skipped)
         )
         TimelineOccurrenceStatus.PAUSED -> Triple(
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer,
-            "PAUSED"
+            stringResource(R.string.timeline_status_paused)
         )
         TimelineOccurrenceStatus.DISABLED -> Triple(
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant,
-            "DISABLED"
+            stringResource(R.string.timeline_status_disabled)
         )
     }
 

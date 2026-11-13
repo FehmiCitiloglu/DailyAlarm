@@ -27,11 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.notification.AlarmNotificationHelper
 
 /** Reflects system access again when returning from Android's settings. */
@@ -87,14 +89,14 @@ fun AlarmReadinessCard(modifier: Modifier = Modifier) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Finish alarm setup", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.readiness_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Allow these settings so alarms can alert you on time and show controls on the lock screen.",
+                stringResource(R.string.readiness_subtitle),
                 style = MaterialTheme.typography.bodyMedium
             )
             if (!exact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) TextButton(onClick = {
                 openSettings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, true)
-            }) { Text("Allow alarms & reminders") }
+            }) { Text(stringResource(R.string.readiness_exact)) }
             if (!notifications) TextButton(onClick = {
                 if (!notificationRequested && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     !NotificationManagerCompat.from(context).areNotificationsEnabled() &&
@@ -104,10 +106,10 @@ fun AlarmReadinessCard(modifier: Modifier = Modifier) {
                     preferences.edit().putBoolean("notification_requested", true).apply()
                     launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else openSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            }) { Text("Allow alarm notifications") }
+            }) { Text(stringResource(R.string.readiness_notifications)) }
             if (!fullScreen && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) TextButton(onClick = {
                 openSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, true)
-            }) { Text("Allow lock screen alerts") }
+            }) { Text(stringResource(R.string.readiness_fullscreen)) }
         }
     }
 }

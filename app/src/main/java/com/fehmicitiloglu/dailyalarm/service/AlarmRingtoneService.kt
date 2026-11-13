@@ -7,21 +7,23 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import androidx.core.net.toUri
 import com.fehmicitiloglu.dailyalarm.data.database.AlarmDatabase
 import com.fehmicitiloglu.dailyalarm.data.repository.AlarmRepositoryImpl
 import com.fehmicitiloglu.dailyalarm.domain.model.Alarm
 import com.fehmicitiloglu.dailyalarm.domain.model.AlarmHistory
 import com.fehmicitiloglu.dailyalarm.domain.model.HistoryStatus
 import com.fehmicitiloglu.dailyalarm.notification.AlarmNotificationHelper
+import com.fehmicitiloglu.dailyalarm.util.AlarmSoundHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -123,15 +125,16 @@ class AlarmRingtoneService : Service() {
     private fun playAlarm(alarm: Alarm) {
         stopAudio()
         stopVibration()
-        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        audioFocus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(audioAttributes)
-            .setOnAudioFocusChangeListener { }
-            .build().also { audioManager.requestAudioFocus(it) }
-        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        val selectedUri = alarm.soundUri?.takeIf { it.isNotBlank() }?.let(Uri::parse) ?: defaultUri
-        startAudio(selectedUri, fallback = selectedUri != defaultUri, defaultUri = defaultUri)
+        if (!AlarmSoundHelper.isSilentSound(alarm.soundUri)) {
+            val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+            audioFocus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(audioAttributes)
+                .setOnAudioFocusChangeListener { }
+                .build().also { audioManager.requestAudioFocus(it) }
+            val defaultUri = AlarmSoundHelper.getDefaultAlarmUri()
+            val selectedUri = AlarmSoundHelper.normalizeSoundUri(alarm.soundUri)?.toUri() ?: defaultUri
+            startAudio(selectedUri, fallback = selectedUri != defaultUri, defaultUri = defaultUri)
+        }
         if (alarm.vibrationEnabled) {
             vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -139,8 +142,13 @@ class AlarmRingtoneService : Service() {
                 @Suppress("DEPRECATION")
                 (getSystemService(VIBRATOR_SERVICE) as Vibrator)
             }
-            @Suppress("DEPRECATION")
-            vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0), audioAttributes)
+            val effect = VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                vibrator?.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(effect, audioAttributes)
+            }
         }
     }
 
@@ -226,10 +234,13 @@ class AlarmRingtoneService : Service() {
         fun stop(context: Context, alarmId: Long) {
             // An old notification must not stop a different ringing alarm.
             if (alarmId !in activeIds.value) return
-            context.startService(Intent(context, AlarmRingtoneService::class.java).apply {
-                action = ACTION_STOP_SERVICE
-                putExtra(EXTRA_ALARM_ID, alarmId)
-            })
+            try {
+                context.startService(Intent(context, AlarmRingtoneService::class.java).apply {
+                    action = ACTION_STOP_SERVICE
+                    putExtra(EXTRA_ALARM_ID, alarmId)
+                })
+            } catch (_: IllegalStateException) {
+            }
         }
     }
 }

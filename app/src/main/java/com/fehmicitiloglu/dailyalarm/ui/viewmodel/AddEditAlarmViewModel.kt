@@ -2,20 +2,24 @@ package com.fehmicitiloglu.dailyalarm.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.fehmicitiloglu.dailyalarm.domain.model.Alarm
-import com.fehmicitiloglu.dailyalarm.domain.repository.AlarmRepository
+import com.fehmicitiloglu.dailyalarm.R
+import com.fehmicitiloglu.dailyalarm.data.repository.AlarmValidationException
 import com.fehmicitiloglu.dailyalarm.data.repository.SettingsRepository
+import com.fehmicitiloglu.dailyalarm.domain.calculator.IntervalAlarmCalculator
+import com.fehmicitiloglu.dailyalarm.domain.model.Alarm
+import com.fehmicitiloglu.dailyalarm.domain.model.QuietHours
+import com.fehmicitiloglu.dailyalarm.domain.repository.AlarmRepository
 import com.fehmicitiloglu.dailyalarm.scheduler.AlarmScheduler
+import com.fehmicitiloglu.dailyalarm.util.AlarmSoundHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
-import java.time.LocalTime
-import com.fehmicitiloglu.dailyalarm.domain.model.QuietHours
-import com.fehmicitiloglu.dailyalarm.domain.calculator.IntervalAlarmCalculator
 import java.time.Instant
+import java.time.LocalTime
 
 enum class RepeatPreset {
     EVERY_DAY,
@@ -42,7 +46,7 @@ data class AddEditAlarmUiState(
     val soundUri: String? = null,
     val use24HourFormat: Boolean = false,
     val isSaving: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val isSaved: Boolean = false,
     val isDeleted: Boolean = false,
     val isLoading: Boolean = false
@@ -55,7 +59,13 @@ class AddEditAlarmViewModel(
     private val alarmScheduler: AlarmScheduler
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AddEditAlarmUiState(alarmId = alarmId, isLoading = true))
+    private val _uiState = MutableStateFlow(
+        AddEditAlarmUiState(
+            alarmId = alarmId,
+            use24HourFormat = settingsRepository.isDevice24HourFormat(),
+            isLoading = true
+        )
+    )
     val uiState: StateFlow<AddEditAlarmUiState> = _uiState.asStateFlow()
 
     private var originalAlarm: Alarm? = null
@@ -63,6 +73,7 @@ class AddEditAlarmViewModel(
     init {
         viewModelScope.launch {
             val defaultSnooze = settingsRepository.defaultSnoozeMinutes.first()
+            val defaultSound = settingsRepository.defaultSoundUri.first()
             val use24Hour = settingsRepository.use24HourFormat.first()
             _uiState.value = _uiState.value.copy(use24HourFormat = use24Hour)
             if (alarmId != null) {
@@ -83,12 +94,13 @@ class AddEditAlarmViewModel(
                         repeatDays = alarm.repeatDays,
                         snoozeDurationMinutes = alarm.snoozeDurationMinutes,
                         vibrationEnabled = alarm.vibrationEnabled,
-                        soundUri = alarm.soundUri,
+                        soundUri = AlarmSoundHelper.normalizeSoundUri(alarm.soundUri),
                         isLoading = false
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
                         snoozeDurationMinutes = defaultSnooze,
+                        soundUri = defaultSound,
                         isDeleted = true,
                         isLoading = false
                     )
@@ -96,8 +108,16 @@ class AddEditAlarmViewModel(
             } else {
                 _uiState.value = _uiState.value.copy(
                     snoozeDurationMinutes = defaultSnooze,
+                    soundUri = defaultSound,
                     isLoading = false
                 )
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.use24HourFormat.collect { use24Hour ->
+                if (!_uiState.value.isLoading && _uiState.value.use24HourFormat != use24Hour) {
+                    _uiState.value = _uiState.value.copy(use24HourFormat = use24Hour)
+                }
             }
         }
     }
@@ -107,9 +127,14 @@ class AddEditAlarmViewModel(
     }
 
     fun onIntervalDurationChange(hours: String, minutes: String) {
-        _uiState.value = _uiState.value.copy(intervalHours = hours, intervalMinutes = minutes, errorMessage = null,
-            intervalAnchorMillis = if (originalAlarm?.intervalMinutes == (hours.toIntOrNull() ?: 0) * 60 + (minutes.toIntOrNull() ?: 0))
-                originalAlarm?.intervalAnchorMillis else null)
+        _uiState.value = _uiState.value.copy(
+            intervalHours = hours,
+            intervalMinutes = minutes,
+            errorMessage = null,
+            intervalAnchorMillis = if (originalAlarm?.intervalMinutes == (hours.toIntOrNull() ?: 0) * 60 + (minutes.toIntOrNull() ?: 0)) {
+                originalAlarm?.intervalAnchorMillis
+            } else null
+        )
     }
 
     fun onQuietHoursEnabled(enabled: Boolean) {
@@ -164,7 +189,7 @@ class AddEditAlarmViewModel(
     }
 
     fun onSoundUriChange(soundUri: String?) {
-        _uiState.value = _uiState.value.copy(soundUri = soundUri)
+        _uiState.value = _uiState.value.copy(soundUri = AlarmSoundHelper.normalizeSoundUri(soundUri))
     }
 
     fun saveAlarm() {
@@ -174,7 +199,7 @@ class AddEditAlarmViewModel(
             val hours = currentState.intervalHours.toIntOrNull()
             val minutes = currentState.intervalMinutes.toIntOrNull()
             if (hours == null || hours !in 0..168 || minutes == null || minutes !in 0..59 || hours * 60 + minutes !in 1..10080) {
-                _uiState.value = currentState.copy(errorMessage = "Choose an interval from 1 minute to 7 days.")
+                _uiState.value = currentState.copy(errorMessage = UiText.Resource(R.string.error_interval_range))
                 return
             }
             hours * 60 + minutes
@@ -182,54 +207,69 @@ class AddEditAlarmViewModel(
         _uiState.value = currentState.copy(isSaving = true, errorMessage = null)
         viewModelScope.launch {
             try {
-            val alarm = Alarm(
-                id = currentState.alarmId ?: 0L,
-                title = currentState.title.trim(),
-                time = currentState.selectedTime,
-                enabled = currentState.enabled,
-                repeatDays = currentState.repeatDays,
-                soundUri = currentState.soundUri,
-                vibrationEnabled = currentState.vibrationEnabled,
-                snoozeDurationMinutes = currentState.snoozeDurationMinutes,
-                oneShotDate = originalAlarm?.oneShotDate,
-                intervalMinutes = interval,
-                intervalAnchorMillis = if (interval != null && originalAlarm?.intervalMinutes == interval)
-                    originalAlarm?.intervalAnchorMillis else null,
-                quietHours = if (interval != null && currentState.quietHoursEnabled) currentState.quietHours else emptyList(),
-                createdAt = originalAlarm?.createdAt ?: System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
-            )
+                val alarm = Alarm(
+                    id = currentState.alarmId ?: 0L,
+                    title = currentState.title.trim(),
+                    time = currentState.selectedTime,
+                    enabled = currentState.enabled,
+                    repeatDays = currentState.repeatDays,
+                    soundUri = AlarmSoundHelper.normalizeSoundUri(currentState.soundUri),
+                    vibrationEnabled = currentState.vibrationEnabled,
+                    snoozeDurationMinutes = currentState.snoozeDurationMinutes,
+                    oneShotDate = originalAlarm?.oneShotDate,
+                    intervalMinutes = interval,
+                    intervalAnchorMillis = if (interval != null && originalAlarm?.intervalMinutes == interval) {
+                        originalAlarm?.intervalAnchorMillis
+                    } else null,
+                    quietHours = if (interval != null && currentState.quietHoursEnabled) currentState.quietHours else emptyList(),
+                    createdAt = originalAlarm?.createdAt ?: System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis()
+                )
 
-            if (alarm.isInterval && IntervalAlarmCalculator.nextInstant(
-                    alarm.copy(intervalAnchorMillis = alarm.intervalAnchorMillis ?: System.currentTimeMillis()), Instant.now()
-                ) == null) {
-                _uiState.value = _uiState.value.copy(isSaving = false,
-                    errorMessage = "No alarm fits outside these quiet hours. Change the interval or exclusion hours.")
-                return@launch
-            }
-            val savedId = if (currentState.alarmId == null || currentState.alarmId == 0L) {
-                repository.insertAlarm(alarm)
-            } else {
-                repository.updateAlarm(alarm)
-                currentState.alarmId
-            }
+                // Validate reachability with enabled = true so editing a disabled interval alarm still saves.
+                if (alarm.isInterval && IntervalAlarmCalculator.nextInstant(
+                        alarm.copy(
+                            enabled = true,
+                            intervalAnchorMillis = alarm.intervalAnchorMillis ?: System.currentTimeMillis()
+                        ),
+                        Instant.now()
+                    ) == null
+                ) {
+                    _uiState.value = _uiState.value.copy(
+                        isSaving = false,
+                        errorMessage = UiText.Resource(R.string.error_no_rings_outside_quiet)
+                    )
+                    return@launch
+                }
+                val savedId = if (currentState.alarmId == null || currentState.alarmId == 0L) {
+                    repository.insertAlarm(alarm)
+                } else {
+                    repository.updateAlarm(alarm)
+                    currentState.alarmId
+                }
 
-            originalAlarm = repository.getAlarmById(savedId) ?: alarm.copy(id = savedId)
-            _uiState.value = _uiState.value.copy(alarmId = savedId)
-            try {
-                alarmScheduler.cancelAlarm(savedId)
-                alarmScheduler.scheduleAlarm(savedId)
-            } catch (_: IllegalStateException) {
-                // The alarm is persisted. The list explains how to grant exact alarm access.
-            } catch (_: SecurityException) {
-                // Permission readiness is shown on the alarm list after saving.
-            }
-            _uiState.value = _uiState.value.copy(isSaved = true, isSaving = false)
+                originalAlarm = repository.getAlarmById(savedId) ?: alarm.copy(id = savedId)
+                _uiState.value = _uiState.value.copy(alarmId = savedId)
+                try {
+                    alarmScheduler.cancelAlarm(savedId)
+                    alarmScheduler.scheduleAlarm(savedId)
+                } catch (_: IllegalStateException) {
+                    // The alarm is persisted. The list explains how to grant exact alarm access.
+                } catch (_: SecurityException) {
+                    // Permission readiness is shown on the alarm list after saving.
+                }
+                _uiState.value = _uiState.value.copy(isSaved = true, isSaving = false)
             } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (error is CancellationException) throw error
+                val errorText = when (error) {
+                    is AlarmValidationException -> UiText.Resource(error.messageResId)
+                    is IllegalArgumentException -> error.message?.let { UiText.Plain(it) }
+                        ?: UiText.Resource(R.string.error_save_alarm)
+                    else -> UiText.Resource(R.string.error_save_alarm)
+                }
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    errorMessage = if (error is IllegalArgumentException) error.message else "Could not save this alarm. Please try again."
+                    errorMessage = errorText
                 )
             }
         }
@@ -245,8 +285,8 @@ class AddEditAlarmViewModel(
                 }
                 _uiState.value = _uiState.value.copy(isDeleted = true)
             } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                _uiState.value = _uiState.value.copy(errorMessage = "Could not delete this alarm. Please try again.")
+                if (error is CancellationException) throw error
+                _uiState.value = _uiState.value.copy(errorMessage = UiText.Resource(R.string.error_delete_alarm))
             }
         }
     }

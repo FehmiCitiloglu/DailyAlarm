@@ -102,8 +102,8 @@ class AlarmSchedulerImpl(
     }
 
     /** Once per local date/time, including both offsets of a daylight-saving overlap. */
-    fun claimOccurrence(alarmId: Long, time: LocalTime): Boolean = synchronized(OCCURRENCE_LOCK) {
-        val key = occurrenceKey(LocalDate.now(), time)
+    fun claimOccurrence(alarmId: Long, time: LocalTime, date: LocalDate = LocalDate.now()): Boolean = synchronized(OCCURRENCE_LOCK) {
+        val key = occurrenceKey(date, time)
         if (occurrences.getString(alarmId.toString(), null) == key) false
         else {
             occurrences.edit().putString(alarmId.toString(), key).commit()
@@ -191,10 +191,19 @@ class AlarmSchedulerImpl(
                 scheduleAlarm(alarm)
                 if (alarm.alarm.enabled) {
                     val snoozeAt = snoozes.getLong(alarm.alarm.id.toString(), 0L)
-                    if (snoozeAt > System.currentTimeMillis()) {
+                    val hasPendingSnooze = snoozeAt > System.currentTimeMillis()
+                    if (hasPendingSnooze) {
                         setAlarm(alarm.alarm.id, snoozeAt, snooze = true)
                     } else if (snoozeAt != 0L) {
                         cancelSnooze(alarm.alarm.id)
+                    }
+                    val isRinging = alarm.alarm.id in AlarmRingtoneService.activeAlarmIds.value
+                    val oneShotDue = alarm.alarm.oneShotDate?.atTime(alarm.alarm.time)
+                    if (alarm.alarm.isOneShot && !hasPendingSnooze && !isRinging &&
+                        oneShotDue != null && !LocalDateTime.now().isBefore(oneShotDue)
+                    ) {
+                        repository.toggleAlarm(alarm.alarm.id, false)
+                        cancelPendingIntent(alarm.alarm.id, snooze = false)
                     }
                 }
             } catch (e: IllegalStateException) {

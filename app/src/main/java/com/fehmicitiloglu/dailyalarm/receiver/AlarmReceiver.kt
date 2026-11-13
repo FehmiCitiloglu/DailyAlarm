@@ -13,7 +13,10 @@ import com.fehmicitiloglu.dailyalarm.service.AlarmRingtoneService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -32,20 +35,28 @@ class AlarmReceiver : BroadcastReceiver() {
                     return@launch
                 }
                 if (action == ACTION_TRIGGER_SNOOZE) scheduler.consumeSnooze(alarmId)
-                val today = LocalDate.now()
-                val isSkipped = db.alarmExceptionDao().getExceptionsListForAlarm(alarmId).any { it.date == today }
+                val triggerAt = intent.getLongExtra(EXTRA_TRIGGER_AT, -1L)
+                val scheduledLocal = if (action == ACTION_TRIGGER_ALARM && triggerAt > 0L) {
+                    Instant.ofEpochMilli(triggerAt).atZone(ZoneId.systemDefault()).toLocalDateTime()
+                } else null
+                val occurrenceDate = scheduledLocal?.toLocalDate() ?: LocalDate.now()
+                val quietCheckTime = scheduledLocal?.toLocalTime() ?: LocalTime.now()
+                val isSkipped = db.alarmExceptionDao().getExceptionsListForAlarm(alarmId).any { it.date == occurrenceDate }
                 val isPaused = db.alarmPauseDao().getPausesListForAlarm(alarmId).any {
-                    !today.isBefore(it.startDate) && !today.isAfter(it.endDate)
+                    !occurrenceDate.isBefore(it.startDate) && !occurrenceDate.isAfter(it.endDate)
                 }
-                val isQuiet = alarm.isInterval && alarm.quietHours.any { it.contains(java.time.LocalTime.now()) }
+                val isQuiet = alarm.isInterval && alarm.quietHours.any { it.contains(quietCheckTime) }
                 if (isSkipped || isPaused || isQuiet) {
                     repository.addHistory(AlarmHistory(alarmId = alarmId, status = HistoryStatus.SKIPPED))
                     scheduler.scheduleAlarm(alarmId)
                     return@launch
                 }
                 val claimed = action != ACTION_TRIGGER_ALARM || if (alarm.isInterval) {
-                    scheduler.claimIntervalOccurrence(alarmId, intent.getLongExtra(EXTRA_TRIGGER_AT, System.currentTimeMillis()))
-                } else scheduler.claimOccurrence(alarmId, alarm.time)
+                    scheduler.claimIntervalOccurrence(
+                        alarmId,
+                        if (triggerAt > 0L) triggerAt else System.currentTimeMillis()
+                    )
+                } else scheduler.claimOccurrence(alarmId, alarm.time, occurrenceDate)
                 if (!claimed) {
                     scheduler.scheduleNextOccurrence(alarmId)
                     return@launch

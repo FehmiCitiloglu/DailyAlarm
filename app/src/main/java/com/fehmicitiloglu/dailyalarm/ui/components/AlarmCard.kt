@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material3.Card
@@ -35,17 +37,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fehmicitiloglu.dailyalarm.ui.theme.OnPausedPurpleContainer
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.ui.theme.OnSkippedOrangeContainer
-import com.fehmicitiloglu.dailyalarm.ui.theme.PausedPurpleContainer
 import com.fehmicitiloglu.dailyalarm.ui.theme.SkippedOrangeContainer
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.AlarmBadgeStatus
 import com.fehmicitiloglu.dailyalarm.ui.viewmodel.AlarmItemUiState
+import com.fehmicitiloglu.dailyalarm.ui.viewmodel.asString
+import com.fehmicitiloglu.dailyalarm.util.AlarmSoundHelper
 import java.time.LocalDate
 
 @Composable
@@ -64,6 +68,15 @@ fun AlarmCard(
     val alarm = itemState.alarmWithDetails.alarm
 
     val cardAlpha = if (alarm.enabled) 1.0f else 0.6f
+    val timeText = itemState.formattedTime.asString()
+    val repeatText = itemState.formattedRepeat.asString()
+    val nextText = itemState.formattedNextOccurrence.asString()
+    val defaultAlarmTitle = stringResource(R.string.default_alarm_title)
+    val toggleDescription = stringResource(
+        R.string.cd_alarm_toggle,
+        alarm.title.ifBlank { defaultAlarmTitle },
+        timeText
+    )
 
     Card(
         modifier = modifier
@@ -96,14 +109,14 @@ fun AlarmCard(
                         checked = alarm.enabled,
                         onCheckedChange = onToggle,
                         modifier = Modifier.semantics {
-                            contentDescription = "${alarm.title.ifBlank { "Alarm" }} ${itemState.formattedTime} enabled"
+                            contentDescription = toggleDescription
                         }
                     )
 
                     IconButton(onClick = { showMenu = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Alarm Options"
+                            contentDescription = stringResource(R.string.cd_alarm_options)
                         )
                     }
 
@@ -112,7 +125,7 @@ fun AlarmCard(
                         onDismissRequest = { showMenu = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Edit") },
+                            text = { Text(stringResource(R.string.action_edit)) },
                             leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                             onClick = {
                                 showMenu = false
@@ -120,7 +133,7 @@ fun AlarmCard(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Pause / Vacation Mode") },
+                            text = { Text(stringResource(R.string.action_pause_vacation)) },
                             leadingIcon = { Icon(Icons.Outlined.DateRange, contentDescription = null) },
                             onClick = {
                                 showMenu = false
@@ -128,7 +141,7 @@ fun AlarmCard(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Delete") },
+                            text = { Text(stringResource(R.string.action_delete)) },
                             leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                             onClick = {
                                 showMenu = false
@@ -143,32 +156,58 @@ fun AlarmCard(
 
             // Time Display
             Text(
-                text = itemState.formattedTime,
+                text = timeText,
                 fontSize = 44.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = cardAlpha)
             )
 
-            if (alarm.isInterval && alarm.quietHours.isNotEmpty()) {
+            if (alarm.isInterval && itemState.formattedQuietHours.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                Text("Quiet hours: " + alarm.quietHours.joinToString(" · ") { "${it.start}–${it.end}" },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val quietRanges = itemState.formattedQuietHours
+                    .map { (start, end) -> "${start.asString()}–${end.asString()}" }
+                    .joinToString(" · ")
+                Text(
+                    text = stringResource(R.string.label_quiet_hours_summary, quietRanges),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Name & Repeat Rule
             val titleText = if (alarm.title.isNotBlank()) "${alarm.title} • " else ""
             Text(
-                text = "$titleText${itemState.formattedRepeat}",
+                text = "$titleText$repeatText",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = cardAlpha)
             )
 
+            if (AlarmSoundHelper.isSilentSound(alarm.soundUri)) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.NotificationsOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = cardAlpha),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.badge_silent),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = cardAlpha)
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
 
             // Calculated Next Occurrence String
             Text(
-                text = itemState.formattedNextOccurrence,
+                text = nextText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = cardAlpha),
                 fontWeight = FontWeight.SemiBold
@@ -190,7 +229,7 @@ fun AlarmCard(
                             ) {
                                 Icon(Icons.Outlined.Restore, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Restore Today's Alarm")
+                                Text(stringResource(R.string.action_restore_today))
                             }
                         }
                         AlarmBadgeStatus.PAUSED -> {
@@ -200,18 +239,20 @@ fun AlarmCard(
                             ) {
                                 Icon(Icons.Outlined.Restore, contentDescription = null)
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Resume Alarm")
+                                Text(stringResource(R.string.action_resume_alarm))
                             }
                         }
                         AlarmBadgeStatus.ACTIVE -> {
-                            OutlinedButton(
-                                onClick = onSkipToday,
-                                enabled = itemState.nextOccurrence?.toLocalDate() == LocalDate.now(),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Icon(Icons.Outlined.SkipNext, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Skip alarm today")
+                            if (!alarm.isOneShot) {
+                                OutlinedButton(
+                                    onClick = onSkipToday,
+                                    enabled = itemState.nextOccurrence?.toLocalDate() == LocalDate.now(),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(Icons.Outlined.SkipNext, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.action_skip_today))
+                                }
                             }
                         }
                         AlarmBadgeStatus.DISABLED -> {}
@@ -232,22 +273,22 @@ fun StatusBadge(
         AlarmBadgeStatus.ACTIVE -> Triple(
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
-            "Active"
+            stringResource(R.string.status_active)
         )
         AlarmBadgeStatus.SKIPPED_TODAY -> Triple(
             SkippedOrangeContainer,
             OnSkippedOrangeContainer,
-            "Skipped today"
+            stringResource(R.string.status_skipped_today)
         )
         AlarmBadgeStatus.PAUSED -> Triple(
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer,
-            "Paused"
+            stringResource(R.string.status_paused)
         )
         AlarmBadgeStatus.DISABLED -> Triple(
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant,
-            "Off"
+            stringResource(R.string.status_off)
         )
     }
 

@@ -10,9 +10,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 
 class AlarmTimelineBuilderTest {
     private val today = LocalDate.of(2026, 10, 27)
@@ -67,5 +69,27 @@ class AlarmTimelineBuilderTest {
         val groups = AlarmTimelineBuilder.buildTimeline(listOf(details), true, now)
         assertEquals(TimelineOccurrenceStatus.PAUSED, groups[2].items.single().status)
         assertEquals(TimelineOccurrenceStatus.NORMAL, groups[3].items.single().status)
+    }
+
+    @Test
+    fun `interval alarm with skipped exception marks occurrences on that date skipped`() {
+        val zone = ZoneId.systemDefault()
+        val anchor = today.atTime(9, 0).atZone(zone).toInstant().toEpochMilli()
+        val details = AlarmWithDetails(
+            alarm = Alarm(
+                id = 2,
+                time = LocalTime.of(9, 0),
+                intervalMinutes = 60,
+                intervalAnchorMillis = anchor
+            ),
+            exceptions = listOf(
+                AlarmException(alarmId = 2, date = today, type = ExceptionType.SKIPPED)
+            )
+        )
+        val groups = AlarmTimelineBuilder.buildTimeline(listOf(details), true, now)
+        val todayGroup = groups.first { it.date == today }
+        val tomorrowGroup = groups.first { it.date == today.plusDays(1) }
+        assertTrue(todayGroup.items.all { it.status == TimelineOccurrenceStatus.SKIPPED })
+        assertTrue(tomorrowGroup.items.all { it.status == TimelineOccurrenceStatus.NORMAL })
     }
 }

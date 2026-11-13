@@ -1,16 +1,14 @@
 package com.fehmicitiloglu.dailyalarm.ui.viewmodel
 
-import com.fehmicitiloglu.dailyalarm.domain.calculator.NextAlarmCalculator
+import com.fehmicitiloglu.dailyalarm.R
 import com.fehmicitiloglu.dailyalarm.domain.calculator.IntervalAlarmCalculator
-import java.time.ZoneId
+import com.fehmicitiloglu.dailyalarm.domain.calculator.NextAlarmCalculator
 import com.fehmicitiloglu.dailyalarm.domain.model.AlarmWithDetails
 import com.fehmicitiloglu.dailyalarm.domain.model.ExceptionType
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 internal object AlarmTimelineBuilder {
@@ -45,13 +43,25 @@ internal object AlarmTimelineBuilder {
                 if (alarm.isInterval) {
                     intervalTicks[alarm.id].orEmpty().filter { it.toLocalDate() == date }.forEach { tick ->
                         val status = when {
-                            details.exceptions.any { it.date == date } -> TimelineOccurrenceStatus.SKIPPED
+                            details.exceptions.any { it.date == date && it.type == ExceptionType.SKIPPED } ->
+                                TimelineOccurrenceStatus.SKIPPED
                             details.pauses.any { date in it.startDate..it.endDate } -> TimelineOccurrenceStatus.PAUSED
                             else -> TimelineOccurrenceStatus.NORMAL
                         }
-                        itemsForDay.add(TimelineItemUiState(alarm.id, alarm.title.ifBlank { "Interval alarm" },
-                            tick.toLocalTime(), date, formatTime(tick.toLocalTime(), use24Hour), status,
-                            formatInterval(alarm.intervalMinutes!!)))
+                        val titleText = alarm.title.takeIf { it.isNotBlank() }?.let(UiText::Plain)
+                            ?: UiText.Resource(R.string.default_interval_alarm_title)
+                        itemsForDay.add(
+                            TimelineItemUiState(
+                                alarmId = alarm.id,
+                                alarmTitle = titleText,
+                                time = tick.toLocalTime(),
+                                date = date,
+                                formattedTime = formatTime(tick.toLocalTime(), use24Hour, Locale.getDefault()),
+                                formattedTimeText = UiText.FormattedTime(tick.toLocalTime(), use24Hour),
+                                status = status,
+                                repeatSummary = formatIntervalUiText(alarm.intervalMinutes!!)
+                            )
+                        )
                     }
                     continue
                 }
@@ -71,20 +81,25 @@ internal object AlarmTimelineBuilder {
                 if (alarm.enabled && matchesDate && date.atTime(alarm.time).isAfter(now)) {
                     val status = when {
                         !alarm.enabled -> TimelineOccurrenceStatus.DISABLED
-                        details.exceptions.any { it.date == date && it.type == ExceptionType.SKIPPED } -> TimelineOccurrenceStatus.SKIPPED
-                        details.pauses.any { !date.isBefore(it.startDate) && !date.isAfter(it.endDate) } -> TimelineOccurrenceStatus.PAUSED
+                        details.exceptions.any { it.date == date && it.type == ExceptionType.SKIPPED } ->
+                            TimelineOccurrenceStatus.SKIPPED
+                        details.pauses.any { !date.isBefore(it.startDate) && !date.isAfter(it.endDate) } ->
+                            TimelineOccurrenceStatus.PAUSED
                         else -> TimelineOccurrenceStatus.NORMAL
                     }
 
+                    val titleText = alarm.title.takeIf { it.isNotBlank() }?.let(UiText::Plain)
+                        ?: UiText.Resource(R.string.default_alarm_title)
                     itemsForDay.add(
                         TimelineItemUiState(
                             alarmId = alarm.id,
-                            alarmTitle = alarm.title.ifBlank { "Alarm" },
+                            alarmTitle = titleText,
                             time = alarm.time,
                             date = date,
-                            formattedTime = formatTime(alarm.time, use24Hour),
+                            formattedTime = formatTime(alarm.time, use24Hour, Locale.getDefault()),
+                            formattedTimeText = UiText.FormattedTime(alarm.time, use24Hour),
                             status = status,
-                            repeatSummary = formatRepeatDays(alarm.repeatDays)
+                            repeatSummary = formatRepeatDaysUiText(alarm.repeatDays)
                         )
                     )
                 }
@@ -95,7 +110,7 @@ internal object AlarmTimelineBuilder {
                 resultGroups.add(
                     DayGroupTimelineUiState(
                         date = date,
-                        formattedDayHeader = formatDayHeader(date, today),
+                        formattedDayHeader = formatDayHeaderUiText(date, today),
                         items = itemsForDay
                     )
                 )
@@ -105,28 +120,17 @@ internal object AlarmTimelineBuilder {
         return resultGroups
     }
 
-    private fun formatDayHeader(date: LocalDate, today: LocalDate): String {
+    private fun formatDayHeaderUiText(date: LocalDate, today: LocalDate): UiText {
         return when (date) {
-            today -> "Today (${date.format(DateTimeFormatter.ofPattern("MMM d"))})"
-            today.plusDays(1) -> "Tomorrow (${date.format(DateTimeFormatter.ofPattern("MMM d"))})"
-            else -> date.format(DateTimeFormatter.ofPattern("EEEE, MMM d"))
+            today -> UiText.Resource(
+                R.string.timeline_today_header,
+                UiText.FormattedDate(date, R.string.date_pattern_short)
+            )
+            today.plusDays(1) -> UiText.Resource(
+                R.string.timeline_tomorrow_header,
+                UiText.FormattedDate(date, R.string.date_pattern_short)
+            )
+            else -> UiText.FormattedDate(date, R.string.date_pattern_weekday_full)
         }
-    }
-
-    private fun formatTime(time: LocalTime, use24Hour: Boolean): String {
-        val pattern = if (use24Hour) "HH:mm" else "h:mm a"
-        return time.format(DateTimeFormatter.ofPattern(pattern))
-    }
-
-    private fun formatRepeatDays(repeatDays: Set<DayOfWeek>): String {
-        if (repeatDays.isEmpty()) return "Once"
-        if (repeatDays.size == 7) return "Every day"
-        val weekdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
-        if (repeatDays == weekdays) return "Weekdays"
-        val weekends = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
-        if (repeatDays == weekends) return "Weekends"
-
-        return repeatDays.sortedBy { it.value }
-            .joinToString(" ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
     }
 }

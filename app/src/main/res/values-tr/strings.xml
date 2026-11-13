@@ -1,0 +1,209 @@
+<resources>
+    <string name="app_name">Daily Alarm</string>
+
+    <!-- Navigation -->
+    <string name="nav_alarms">Alarmlar</string>
+    <string name="nav_upcoming">Yaklaşan</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Kaydet</string>
+    <string name="action_saving">Kaydediliyor…</string>
+    <string name="action_cancel">İptal</string>
+    <string name="action_delete">Sil</string>
+    <string name="action_edit">Düzenle</string>
+    <string name="action_done">Tamam</string>
+    <string name="action_ok">Tamam</string>
+    <string name="action_undo">Geri al</string>
+    <string name="action_restore">Geri yükle</string>
+    <string name="action_add_alarm">Alarm ekle</string>
+    <string name="action_skip_today">Bugünkü alarmı atla</string>
+    <string name="action_skip_today_short">Bugünü atla</string>
+    <string name="action_restore_today">Bugünkü Alarmı Geri Yükle</string>
+    <string name="action_resume_alarm">Alarmı Sürdür</string>
+    <string name="action_pause_vacation">Duraklat / Tatil Modu</string>
+    <string name="action_snooze">Ertele</string>
+    <string name="action_snooze_minutes">Ertele (%1$d dk)</string>
+    <string name="action_dismiss">Kapat</string>
+    <string name="cd_back">Geri</string>
+    <string name="cd_stop">Durdur</string>
+
+    <!-- Alarms Screen -->
+    <string name="empty_alarms_title">Ayarlı Alarm Yok</string>
+    <string name="empty_alarms_subtitle">Günlük alarmınızı kurmak için aşağıdaki düğmeye dokunun.</string>
+    <string name="empty_alarms_button">İlk Alarmınızı Ekleyin</string>
+    <string name="delete_alarm_title">Alarm silinsin mi?</string>
+    <string name="delete_alarm_message_list">Bu işlem alarmı, atlama ve duraklatma kurallarını kaldırır.</string>
+    <string name="delete_alarm_message_edit">Bu alarm ile atlama ve duraklatma kuralları silinecektir.</string>
+
+    <!-- Alarm Card & Status -->
+    <string name="default_alarm_title">Alarm</string>
+    <string name="default_interval_alarm_title">Aralıklı alarm</string>
+    <string name="cd_alarm_toggle">%1$s %2$s etkin</string>
+    <string name="cd_alarm_options">Alarm Seçenekleri</string>
+    <string name="status_active">Aktif</string>
+    <string name="status_skipped_today">Bugün atlandı</string>
+    <string name="status_paused">Duraklatıldı</string>
+    <string name="status_off">Kapalı</string>
+    <string name="badge_silent">Sessiz</string>
+    <string name="label_quiet_hours_summary">Sessiz saatler: %1$s</string>
+    <string name="alarm_disabled">Devre dışı</string>
+    <string name="alarm_no_upcoming">Yaklaşan alarm yok</string>
+    <string name="alarm_next_prefix">Sonraki: %1$s</string>
+    <string name="alarm_today_skipped">Bugün atlandı</string>
+    <string name="alarm_today_skipped_next">Bugün atlandı • Sonraki: %1$s</string>
+    <string name="alarm_paused_until">%1$s tarihine kadar duraklatıldı</string>
+    <string name="alarm_paused_until_next">%1$s tarihine kadar duraklatıldı • Sonraki: %2$s</string>
+    <string name="snackbar_all_skipped_today">Bugünün kalan tüm alarmları atlandı.</string>
+    <string name="snackbar_next_skipped">Sonraki %1$s alarmı atlandı.</string>
+
+    <!-- Date & Time Formatting -->
+    <string name="today_at">Bugün %1$s</string>
+    <string name="tomorrow_at">Yarın %1$s</string>
+    <string name="date_at">%1$s %2$s</string>
+    <string name="timeline_today_header">Bugün (%1$s)</string>
+    <string name="timeline_tomorrow_header">Yarın (%1$s)</string>
+    <string name="date_pattern_short">d MMM</string>
+    <string name="date_pattern_weekday_short">d MMM EEE</string>
+    <string name="date_pattern_weekday_full">d MMM EEEE</string>
+    <string name="date_pattern_pause_full">d MMM yyyy, EEE</string>
+    <string name="interval_every_hours">Her %1$d sa</string>
+    <string name="interval_every_minutes">Her %1$d dk</string>
+    <string name="interval_every_hours_minutes">Her %1$d sa %2$d dk</string>
+
+    <!-- Repeat Rules -->
+    <string name="repeat_once">Bir Kez</string>
+    <string name="repeat_every_day">Her Gün</string>
+    <string name="repeat_every_day_lower">Her gün</string>
+    <string name="repeat_weekdays">Hafta İçi</string>
+    <string name="repeat_weekends">Hafta Sonu</string>
+    <string name="mode_repeating_interval">Aralıklı tekrar</string>
+    <string name="mode_at_time">Belirli saatte</string>
+
+    <!-- Add / Edit Alarm Screen -->
+    <string name="title_add_alarm">Alarm Ekle</string>
+    <string name="title_edit_alarm">Alarmı Düzenle</string>
+    <string name="label_alarm_name">Alarm adı</string>
+    <string name="placeholder_interval_name">Çalışma oturumu, mola, hatırlatıcı…</string>
+    <string name="placeholder_clock_name">Toplantı, antrenman, hatırlatıcı…</string>
+    <string name="action_use_clock_dial">Saat kadranını kullan</string>
+    <string name="action_type_time">Saati yazarak gir</string>
+    <string name="label_repeat_days">Tekrar Günleri</string>
+    <string name="label_snooze_duration">Erteleme Süresi</string>
+    <string name="duration_minutes_full">%1$d dakika</string>
+    <string name="duration_min_short">%1$d dk</string>
+    <string name="label_vibration">Titreşim</string>
+    <string name="label_vibration_subtitle">Alarm çaldığında titret</string>
+    <string name="label_alarm_sound">Alarm sesi</string>
+    <string name="sound_system_default">Sistem varsayılanı</string>
+    <string name="sound_system_default_named">Sistem varsayılanı (%1$s)</string>
+    <string name="sound_silent">Sessiz</string>
+    <string name="sound_custom">Özel ses dosyası</string>
+    <string name="sound_silent_no_vibrate_warning">Ses Sessiz olarak ayarlı ve titreşim kapalı — bu alarm ses çıkarmayacak ve titremeyecek.</string>
+    <string name="dialog_choose_sound_title">Alarm sesi seçin</string>
+    <string name="sound_device_tones_header">Cihaz alarm sesleri</string>
+    <string name="sound_no_device_tones">Bu cihazda yerleşik alarm sesi bulunamadı.</string>
+    <string name="action_choose_audio_file">Ses dosyası seç…</string>
+    <string name="cd_preview_sound">%1$s sesini önizle</string>
+    <string name="cd_stop_preview">Önizlemeyi durdur</string>
+    <string name="sound_error_unplayable">Seçilen ses dosyası çalınamadı.</string>
+    <string name="action_delete_alarm">Alarmı Sil</string>
+
+    <!-- Interval Alarm Editor -->
+    <string name="quiet_hours_start_title">Sessiz saat başlangıcı</string>
+    <string name="quiet_hours_end_title">Sessiz saat bitişi</string>
+    <string name="label_repeat_every">Tekrar aralığı</string>
+    <string name="label_hours">Saat</string>
+    <string name="label_minutes">Dakika</string>
+    <string name="interval_description">İlk alarm kaydettikten bir tam aralık sonra çalar. Atlanan saatler tekrar düzenini kaydırmaz.</string>
+    <string name="interval_anchor_note">Adını veya sessiz saatleri düzenlediğinizde bu alarm ilk başlangıç noktasını korur.</string>
+    <string name="label_quiet_hours">Sessiz saatler</string>
+    <string name="label_quiet_hours_subtitle">Bu günlük saatler arasında çalma</string>
+    <string name="cd_quiet_hours_enabled">Sessiz saatler etkin</string>
+    <string name="label_from">Başlangıç</string>
+    <string name="label_until">Bitiş</string>
+    <string name="cd_remove_quiet_hours">%1$d. sessiz saat aralığını kaldır</string>
+    <string name="quiet_hours_overnight">Ertesi sabaha kadar devam eder</string>
+    <string name="quiet_hours_same_error">Başlangıç ve bitiş farklı olmalıdır</string>
+    <string name="action_add_exclusion_hours">İstisna saati ekle</string>
+    <string name="quiet_hours_end_note">Bitiş saatine izin verilir: Sessiz saatler %1$s olduğunda biterse %1$s saatindeki alarm çalabilir.</string>
+    <string name="label_upcoming_rings">Yaklaşan çalmalar</string>
+    <string name="quiet_hours_no_rings">Bu istisnalar dışında çalacak alarm yok. Aralığı veya sessiz saatleri ayarlayın.</string>
+    <string name="quiet_hours_preview_note">İstisnalar denk gelen çalmaları atlar. İzin verilen bir sonraki çalma özgün aralığa bağlı kalır.</string>
+
+    <!-- Disable Confirm Dialog -->
+    <string name="disable_dialog_title">Alarm Kapatılsın mı?</string>
+    <string name="disable_dialog_message_skip_named">\"%1$s\" alarmı kapatılsın mı, yoksa tekrar düzenini koruyarak bugünün kalanı atlansın mı?</string>
+    <string name="disable_dialog_message_skip_unnamed">Bu alarm kapatılsın mı, yoksa tekrar düzenini koruyarak bugünün kalanı atlansın mı?</string>
+    <string name="disable_dialog_message_off_named">\"%1$s\" alarmı kapatılsın mı? İhtiyacınız olduğunda yeniden etkinleştirebilirsiniz.</string>
+    <string name="disable_dialog_message_off_unnamed">Bu alarm kapatılsın mı? İhtiyacınız olduğunda yeniden etkinleştirebilirsiniz.</string>
+    <string name="action_disable_completely">Tamamen Kapat</string>
+
+    <!-- Pause Date Dialog -->
+    <string name="pause_dialog_title">Alarmı duraklat</string>
+    <string name="pause_dialog_message_named">\"%1$s\" alarmını seçilen tarihe kadar duraklatın. Tekrar düzeniniz aynı kalır.</string>
+    <string name="pause_dialog_message_unnamed">Bu alarmı seçilen tarihe kadar duraklatın. Tekrar düzeniniz aynı kalır.</string>
+    <string name="pause_presets_label">Hazır Süreler:</string>
+    <string name="pause_3_days">3 Gün</string>
+    <string name="pause_1_week">1 Hafta</string>
+    <string name="pause_2_weeks">2 Hafta</string>
+    <string name="pause_custom_date">Özel Tarih</string>
+    <string name="pause_summary">%1$s tarihine kadar duraklatıldı. Ertesi gün devam eder.</string>
+    <string name="action_confirm_pause">Duraklatmayı Onayla</string>
+
+    <!-- Upcoming Timeline Screen -->
+    <string name="empty_upcoming">Etkin alarmlar için yaklaşan bir çalma bulunamadı.</string>
+    <string name="upcoming_header">Önümüzdeki 14 gün</string>
+    <string name="timeline_status_scheduled">PLANLANDI</string>
+    <string name="timeline_status_skipped">ATLANDI</string>
+    <string name="timeline_status_paused">DURAKLATILDI</string>
+    <string name="timeline_status_disabled">KAPALI</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_appearance">Görünüm</string>
+    <string name="settings_theme_mode">Tema Modu</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="settings_language">Dil</string>
+    <string name="language_system">Sistem</string>
+    <string name="language_english">English</string>
+    <string name="language_turkish">Türkçe</string>
+    <string name="settings_24h_time">24 saatlik biçim</string>
+    <string name="settings_24h_example">örn. %1$s</string>
+    <string name="settings_alarm_defaults">Alarm Varsayılanları</string>
+    <string name="settings_default_snooze">Varsayılan Erteleme Süresi</string>
+    <string name="settings_default_sound">Varsayılan Alarm Sesi</string>
+    <string name="settings_alarm_safety">Alarm güvenliği</string>
+    <string name="settings_confirm_disable">Kapatmadan Önce Onayla</string>
+    <string name="settings_confirm_disable_subtitle">Bir sonraki alarmı atlama ile tamamen kapatma arasında seçim yapın.</string>
+    <string name="settings_version">Sürüm %1$s</string>
+
+    <!-- Readiness Card -->
+    <string name="readiness_title">Alarm kurulumunu tamamla</string>
+    <string name="readiness_subtitle">Alarmların tam zamanında çalabilmesi ve kilit ekranında kontrollerin görünebilmesi için bu izinleri verin.</string>
+    <string name="readiness_exact">Alarmlara ve hatırlatıcılara izin ver</string>
+    <string name="readiness_notifications">Alarm bildirimlerine izin ver</string>
+    <string name="readiness_fullscreen">Kilit ekranı uyarılarına izin ver</string>
+
+    <!-- Ringing & Notifications -->
+    <string name="cd_ringing_alarm">Çalan Alarm</string>
+    <string name="channel_ringing_name">Çalan alarmlar</string>
+    <string name="channel_ringing_desc">Alarm kontrolleri ve kilit ekranı uyarıları; ses alarm servisi tarafından çalınır</string>
+    <string name="channel_upcoming_name">Yaklaşan alarmlar</string>
+    <string name="channel_upcoming_desc">Yaklaşan alarmlar için bildirimler</string>
+    <string name="notif_ringing_text">Alarm çalıyor · %1$d dk ertele</string>
+    <string name="notif_upcoming_title">Yaklaşan: %1$s</string>
+    <string name="notif_upcoming_text">%1$d dakika içinde (%2$s)</string>
+
+    <!-- Errors -->
+    <string name="error_interval_range">1 dakika ile 7 gün arasında bir aralık seçin.</string>
+    <string name="error_no_rings_outside_quiet">Bu sessiz saatler dışında çalacak alarm yok. Aralığı veya istisna saatlerini değiştirin.</string>
+    <string name="error_quiet_hours_same">Sessiz saatlerin başlangıç ve bitişi farklı olmalıdır.</string>
+    <string name="error_quiet_hours_full_day">Sessiz saatler tüm günü kapsayamaz.</string>
+    <string name="error_pause_past_date">Duraklatma bitiş tarihi bugün veya daha sonrası olmalıdır.</string>
+    <string name="error_save_alarm">Bu alarm kaydedilemedi. Lütfen tekrar deneyin.</string>
+    <string name="error_delete_alarm">Bu alarm silinemedi. Lütfen tekrar deneyin.</string>
+    <string name="error_update_alarm">Alarm güncellenemedi. Alarm izinlerini kontrol edip tekrar deneyin.</string>
+    <string name="error_update_occurrence">Bu çalma güncellenemedi. Alarm izinlerini kontrol edip tekrar deneyin.</string>
+</resources>
